@@ -1,0 +1,481 @@
+#!/usr/bin/env python3
+"""mycelium-ai: operator-facing CLI for the Mycelium tactical AI mesh.
+
+Usage:
+    mycelium-ai status                     show mesh status in plain English
+    mycelium-ai start                      bring up workers + coordinator
+    mycelium-ai stop                       stop everything cleanly
+    mycelium-ai ask "your question"        ask the AI; streams the answer
+    mycelium-ai ask -                      read prompt from stdin
+    mycelium-ai logs [worker N | coord]    tail a component log
+
+Operators never see ports, layers, experts, or HTTP. Just:
+    $ mycelium-ai start
+    Mycelium AI ready. 6-node mesh, gemma-4-26b. Ask anything.
+    $ mycelium-ai ask "what is the SOF priority for unfamiliar tracks at dusk?"
+    The tactical priority is to immediately halt, establish security, and ...
+
+Status hides the implementation:
+    $ mycelium-ai status
+    AI:        ready
+    Mode:      mesh (6 teammates, gemma-4-26b)
+    Quality:   full distributed inference
+    Backup:    local fallback ready (if you go solo)
+    Endpoint:  http://localhost:8094/v1/chat/completions
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import List, Optional
+
+# Make the lib package importable when this script is run directly.
+_HERE = Path(__file__).resolve().parent
+_LIB = _HERE.parent / "lib"
+if str(_LIB) not in sys.path:
+    sys.path.insert(0, str(_LIB))
+
+from mesh_config import (  # noqa: E402
+    MeshConfig, load_config, autoconfigure_local_demo, DEFAULT_CONFIG_PATH,
+)
+
+
+def _state_dir() -> Path:
+    d = Path.home() / ".mycelium" / "run"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _coord_pidfile() -> Path:
+    return _state_dir() / "coordinator.pid"
+
+
+def _worker_pidfile(rank: int) -> Path:
+    return _state_dir() / f"worker-{rank}.pid"
+
+
+def _log_dir() -> Path:
+    d = Path("/tmp/mycelium-ai-logs")
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _python_bin() -> str:
+    """Find the Python interpreter that has torch + transformers + safetensors."""
+    # Prefer the same interpreter the user invoked us with, IF it has
+    # the packages. Otherwise probe known locations.
+    for cand in [sys.executable, "/opt/rigrun-vllm/bin/python3", "python3"]:
+        if not cand:
+            continue
+        try:
+            r = subprocess.run(
+                [cand, "-c", "import torch, transformers, safetensors"],
+                capture_output=True, timeout=8,
+            )
+            if r.returncode == 0:
+                return cand
+        except Exception:
+            continue
+    return sys.executable
+
+
+def _is_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        return True
+    except (OSError, ProcessLookupError):
+        return False
+
+
+def _read_pid(pf: Path) -> Optional[int]:
+    if not pf.exists():
+        return None
+    try:
+        return int(pf.read_text().strip())
+    except Exception:
+        return None
+
+
+def _http_get_json(url: str, timeout: float = 1.5) -> Optional[dict]:
+    import urllib.request
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            return json.loads(r.read())
+    except Exception:
+        return None
+
+
+# ---------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------
+
+
+def cmd_status(args) -> int:
+    cfg = load_config(args.config)
+    coord_pid = _read_pid(_coord_pidfile())
+    coord_alive = coord_pid is not None and _is_alive(coord_pid)
+
+    worker_status = []
+    if cfg.is_worker:
+        for i in range(len(cfg.worker.shards) or 0):
+            wpid = _read_pid(_worker_pidfile(i + 1))
+            worker_status.append({
+                "rank": i + 1,
+                "pid": wpid,
+                "alive": wpid is not None and _is_alive(wpid),
+            })
+
+    health = _http_get_json(f"{cfg.coordinator_url()}/healthz")
+    mesh_status = _http_get_json(f"{cfg.coordinator_url()}/mesh/status")
+
+    print()
+    if not coord_alive:
+        print("AI:        OFFLINE")
+        print("           Run: mycelium-ai start")
+        return 0
+
+    if health:
+        if health.get("status") != "ok":
+            print(f"AI:        loading ({health.get('status')})")
+            return 0
+        peer_workers = int(health.get("mesh_workers") or 0)
+        peer_slots = int(health.get("mesh_expert_slots") or 0)
+    else:
+        print("AI:        coordinator running but not responding")
+        print(f"           pid {coord_pid}; tail: mycelium-ai logs coord")
+        return 1
+
+    served = ", ".join(health.get("served_models") or [])
+    print(f"AI:        ready")
+    print(f"Mode:      mesh ({peer_workers} teammate{'s' if peer_workers != 1 else ''}, {served})")
+    print(f"Coverage:  {peer_slots} expert slots online")
+    if mesh_status:
+        sub = int(mesh_status.get("total_substitutions") or 0)
+        calls = int(mesh_status.get("total_calls") or 0)
+        if calls > 0:
+            sr = mesh_status.get("success_rate")
+            print(f"Health:    {calls} calls served, {sub} substitutions, {sr}% success")
+    print(f"Endpoint:  {cfg.coordinator_url()}/v1/chat/completions")
+    if cfg.fallback.enabled:
+        print(f"Backup:    local-fallback ready ({cfg.fallback.mode})")
+    print()
+    return 0
+
+
+def cmd_start(args) -> int:
+    cfg = load_config(args.config)
+    if not Path(cfg.model_path).is_dir():
+        print(f"ERROR: model_path '{cfg.model_path}' does not exist or is not a directory")
+        print(f"       edit ~/.mycelium/mesh.yaml or pass --config")
+        return 2
+
+    py = _python_bin()
+    bin_dir = _HERE
+    log_dir = _log_dir()
+
+    # Spawn workers if this device hosts any.
+    if cfg.is_worker:
+        if not cfg.worker.shards:
+            print("INFO: no worker shards configured; running coordinator-only")
+        for i, shard in enumerate(cfg.worker.shards):
+            rank = i + 1
+            port = cfg.worker.base_port + i
+            pidf = _worker_pidfile(rank)
+            existing = _read_pid(pidf)
+            if existing and _is_alive(existing):
+                print(f"  worker-{rank} already running (pid {existing})")
+                continue
+            shard_arg = f"{shard.layer_start}:{shard.layer_end}"
+            vfrac = cfg.worker.vram_fraction
+            if vfrac is None:
+                vfrac = max(0.1, (1.0 / max(1, len(cfg.worker.shards))) - 0.005)
+            cmd = [
+                py, "-u", str(bin_dir / "expert_worker.py"),
+                "--model-path", cfg.model_path,
+                "--node-id", cfg.node_id or f"node-{rank}",
+                "--port", str(port),
+                "--device", cfg.worker.device,
+                "--vram-fraction", str(vfrac),
+                "--shard-layers", shard_arg,
+                "--fast",
+            ]
+            # mTLS: workers serve over TLS with their server cert + key,
+            # validating clients against the mesh CA.
+            if cfg.tls.enabled:
+                if cfg.tls.server_cert and cfg.tls.server_key:
+                    cmd.extend(["--tls-cert", cfg.tls.server_cert,
+                                "--tls-key", cfg.tls.server_key])
+                if cfg.tls.ca_cert:
+                    cmd.extend(["--tls-ca", cfg.tls.ca_cert])
+            # mDNS auto-advertise so coordinator (and other peers on
+            # the LAN) auto-discover this worker.
+            if cfg.discovery.enabled:
+                cmd.append("--advertise")
+            log_path = log_dir / f"worker-{rank}.log"
+            print(f"  starting worker-{rank} on :{port} (layers {shard_arg})")
+            with open(log_path, "wb") as logf:
+                proc = subprocess.Popen(
+                    cmd, stdout=logf, stderr=subprocess.STDOUT,
+                    start_new_session=True,
+                )
+            pidf.write_text(str(proc.pid))
+
+    # Wait for workers to become ready (each /expert/health responds).
+    if cfg.is_worker and cfg.worker.shards:
+        deadline = time.time() + 600
+        scheme = cfg.worker_scheme()  # https when TLS, http otherwise
+        # When mTLS is on, the readiness probe also has to present a
+        # client cert. Build a TLS-aware requests session for it.
+        readiness_sess = None
+        if cfg.tls.enabled:
+            try:
+                import requests as _r
+                readiness_sess = _r.Session()
+                if cfg.tls.client_cert and cfg.tls.client_key:
+                    readiness_sess.cert = (cfg.tls.client_cert, cfg.tls.client_key)
+                if cfg.tls.ca_cert:
+                    readiness_sess.verify = cfg.tls.ca_cert
+            except ImportError:
+                readiness_sess = None
+        while True:
+            ready = 0
+            for i, _ in enumerate(cfg.worker.shards):
+                port = cfg.worker.base_port + i
+                url = f"{scheme}://127.0.0.1:{port}/expert/health"
+                if readiness_sess is not None:
+                    try:
+                        r = readiness_sess.get(url, timeout=2)
+                        if r.status_code == 200:
+                            ready += 1
+                    except Exception:
+                        pass
+                elif _http_get_json(url):
+                    ready += 1
+            print(f"  workers ready: {ready}/{len(cfg.worker.shards)}", flush=True)
+            if ready == len(cfg.worker.shards):
+                break
+            if time.time() > deadline:
+                print("ERROR: workers failed to become ready in 10 min", flush=True)
+                return 3
+            time.sleep(5)
+
+    # Spawn the coordinator if this device hosts one.
+    if cfg.is_coordinator:
+        coord_pidf = _coord_pidfile()
+        existing = _read_pid(coord_pidf)
+        if existing and _is_alive(existing):
+            print(f"  coordinator already running (pid {existing})")
+        else:
+            urls = cfg.worker_urls()
+            if not urls:
+                print("ERROR: no worker URLs available for coordinator", flush=True)
+                return 4
+            cmd = [
+                py, "-u", str(bin_dir / "coordinator_serve.py"),
+                "--model-path", cfg.model_path,
+                "--port", str(cfg.coordinator.port),
+                "--host", cfg.coordinator.bind,
+                "--log-level", cfg.coordinator.log_level,
+            ]
+            for u in urls:
+                cmd.extend(["--worker", u])
+            for n in cfg.coordinator.served_names:
+                cmd.extend(["--served-name", n])
+            # Fallback model (per-device small LLM for solo operator).
+            if (cfg.fallback.enabled
+                    and cfg.fallback.mode == "local_small_model"
+                    and cfg.fallback.local_model_path):
+                cmd.extend(["--fallback-model", cfg.fallback.local_model_path])
+            # mTLS for the worker channel.
+            if cfg.tls.enabled:
+                if cfg.tls.ca_cert:
+                    cmd.extend(["--tls-ca", cfg.tls.ca_cert])
+                if cfg.tls.client_cert:
+                    cmd.extend(["--tls-client-cert", cfg.tls.client_cert])
+                if cfg.tls.client_key:
+                    cmd.extend(["--tls-client-key", cfg.tls.client_key])
+            # mDNS discovery: coordinator browses the LAN for advertised
+            # workers and merges them with any static --worker entries.
+            if cfg.discovery.enabled:
+                cmd.append("--discover")
+            log_path = log_dir / "coordinator.log"
+            print(f"  starting coordinator on :{cfg.coordinator.port}")
+            with open(log_path, "wb") as logf:
+                proc = subprocess.Popen(
+                    cmd, stdout=logf, stderr=subprocess.STDOUT,
+                    start_new_session=True,
+                )
+            coord_pidf.write_text(str(proc.pid))
+
+        # Wait for coordinator /healthz to respond ok.
+        deadline = time.time() + 300
+        while True:
+            health = _http_get_json(f"{cfg.coordinator_url()}/healthz")
+            if health and health.get("status") == "ok":
+                served = ", ".join(health.get("served_models") or [])
+                workers = int(health.get("mesh_workers") or 0)
+                print(f"\nMycelium AI ready. {workers}-node mesh, {served}.")
+                print(f"Endpoint: {cfg.coordinator_url()}/v1/chat/completions")
+                print(f"Try:      mycelium-ai ask 'your question here'")
+                return 0
+            if time.time() > deadline:
+                print("ERROR: coordinator failed to become healthy in 5 min")
+                return 5
+            print("  coordinator loading model + discovering workers ...", flush=True)
+            time.sleep(10)
+    return 0
+
+
+def cmd_stop(args) -> int:
+    cfg = load_config(args.config)
+    stopped = 0
+    coord_pid = _read_pid(_coord_pidfile())
+    if coord_pid and _is_alive(coord_pid):
+        print(f"  stopping coordinator (pid {coord_pid})")
+        try:
+            os.kill(coord_pid, signal.SIGTERM)
+            stopped += 1
+        except Exception as e:
+            print(f"    SIGTERM failed: {e}")
+    _coord_pidfile().unlink(missing_ok=True)
+    if cfg.is_worker:
+        for i in range(len(cfg.worker.shards) or 0):
+            rank = i + 1
+            wpid = _read_pid(_worker_pidfile(rank))
+            if wpid and _is_alive(wpid):
+                print(f"  stopping worker-{rank} (pid {wpid})")
+                try:
+                    os.kill(wpid, signal.SIGTERM)
+                    stopped += 1
+                except Exception as e:
+                    print(f"    SIGTERM failed: {e}")
+            _worker_pidfile(rank).unlink(missing_ok=True)
+    if stopped == 0:
+        print("nothing was running")
+    else:
+        print(f"sent SIGTERM to {stopped} processes; allow 10-30s for graceful shutdown")
+    return 0
+
+
+def cmd_ask(args) -> int:
+    cfg = load_config(args.config)
+    if args.prompt == "-":
+        prompt = sys.stdin.read()
+    else:
+        prompt = args.prompt
+    if not prompt.strip():
+        print("ERROR: empty prompt")
+        return 2
+
+    import urllib.request
+    body = {
+        "model": cfg.coordinator.served_names[0],
+        "messages": [{"role": "user", "content": prompt}],
+        "max_tokens": args.max_tokens,
+        "stream": True,
+    }
+    if args.temperature > 0:
+        body["temperature"] = args.temperature
+
+    req = urllib.request.Request(
+        f"{cfg.coordinator_url()}/v1/chat/completions",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json", "Accept": "text/event-stream"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=args.timeout) as r:
+            for raw in r:
+                line = raw.decode("utf-8", errors="replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                payload = line[5:].strip()
+                if payload == "[DONE]":
+                    print()
+                    return 0
+                try:
+                    chunk = json.loads(payload)
+                except Exception:
+                    continue
+                ch = chunk.get("choices") or [{}]
+                delta = ch[0].get("delta") or {}
+                text = delta.get("content")
+                if text:
+                    print(text, end="", flush=True)
+    except urllib.error.URLError as e:
+        print(f"\nERROR: cannot reach coordinator at {cfg.coordinator_url()}: {e}")
+        print("       try: mycelium-ai status")
+        return 6
+    print()
+    return 0
+
+
+def cmd_logs(args) -> int:
+    log_dir = _log_dir()
+    target = args.target
+    if target.startswith("worker"):
+        rank = ''.join(c for c in target if c.isdigit()) or "1"
+        path = log_dir / f"worker-{rank}.log"
+    elif target in ("coord", "coordinator"):
+        path = log_dir / "coordinator.log"
+    else:
+        print(f"unknown log target: {target}; choose worker N or coord")
+        return 2
+    if not path.exists():
+        print(f"no log at {path}")
+        return 0
+    # Naive tail-N + follow off; the user can redirect to less.
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
+        lines = f.readlines()[-args.lines:]
+        for ln in lines:
+            print(ln, end="")
+    return 0
+
+
+# ---------------------------------------------------------------------
+# main
+# ---------------------------------------------------------------------
+
+
+def main():
+    p = argparse.ArgumentParser(
+        prog="mycelium-ai",
+        description="Operator CLI for the Mycelium tactical AI mesh.",
+    )
+    p.add_argument("--config", type=Path, default=None,
+                   help=f"Path to mesh.yaml (default: {DEFAULT_CONFIG_PATH})")
+
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("status", help="show mesh status").set_defaults(func=cmd_status)
+
+    sp = sub.add_parser("start", help="bring up workers + coordinator")
+    sp.set_defaults(func=cmd_start)
+
+    sp = sub.add_parser("stop", help="stop everything cleanly")
+    sp.set_defaults(func=cmd_stop)
+
+    sp = sub.add_parser("ask", help="ask the AI; streams the answer")
+    sp.add_argument("prompt", help="prompt text or '-' to read stdin")
+    sp.add_argument("--max-tokens", type=int, default=512)
+    sp.add_argument("--temperature", type=float, default=0.0)
+    sp.add_argument("--timeout", type=float, default=600.0)
+    sp.set_defaults(func=cmd_ask)
+
+    sp = sub.add_parser("logs", help="tail a component log")
+    sp.add_argument("target", help="worker N | coord")
+    sp.add_argument("--lines", type=int, default=40)
+    sp.set_defaults(func=cmd_logs)
+
+    args = p.parse_args()
+    raise SystemExit(args.func(args))
+
+
+if __name__ == "__main__":
+    main()

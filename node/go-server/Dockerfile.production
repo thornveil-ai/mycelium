@@ -1,0 +1,104 @@
+# syntax=docker/dockerfile:1
+# Copyright (c) 2024-2026 Jesse Morgan / Thornveil LLC
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+# =============================================================================
+# RigRun Production Dockerfile
+# Multi-stage build for minimal, secure container image
+# Supports multi-arch (amd64, arm64) via TARGETARCH
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Stage 1: Build
+# ---------------------------------------------------------------------------
+# Pin to specific image digest for reproducible builds.
+# Update digest after verifying:
+#   docker pull golang:1.24-alpine
+#   docker inspect --format='{{index .RepoDigests 0}}' golang:1.24-alpine
+FROM golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191 AS builder
+
+# Multi-arch support — set by docker buildx or defaults to amd64
+ARG TARGETARCH=amd64
+
+# Install ca-certificates for HTTPS and tzdata for timezone support
+RUN apk add --no-cache ca-certificates tzdata git
+
+WORKDIR /build
+
+# Copy dependency manifests first for layer caching
+COPY go.mod go.sum ./
+RUN go mod download && go mod verify
+
+# Copy source code
+COPY . .
+
+# Build static server binary with all optimizations
+# -trimpath: remove file system paths from binary
+# -ldflags: strip debug info, disable symbol table, inject version
+ARG VERSION=unknown
+ARG BUILD_TIME=unknown
+ARG GIT_COMMIT=unknown
+
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build \
+    -trimpath \
+    -ldflags="-s -w \
+        -X main.Version=${VERSION} \
+        -X main.BuildDate=${BUILD_TIME} \
+        -X main.GitCommit=${GIT_COMMIT}" \
+    -o /build/rigrun-server \
+    ./cmd/serve
+
+# Build static healthcheck binary (used by HEALTHCHECK in distroless)
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build \
+    -trimpath -ldflags="-s -w" \
+    -o /build/healthcheck \
+    ./cmd/healthcheck
+
+# ---------------------------------------------------------------------------
+# Stage 2: Runtime
+# ---------------------------------------------------------------------------
+# Pin to specific image digest for reproducible builds.
+# Update digest after verifying:
+#   docker pull gcr.io/distroless/static-debian12:nonroot
+#   docker inspect --format='{{index .RepoDigests 0}}' gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian12:nonroot@sha256:a9329520abc449e3b14d5bc3a6ffae065bdde0f02667fa10880c49b35c109fd1
+
+# OCI image labels (https://github.com/opencontainers/image-spec/blob/main/annotations.md)
+LABEL org.opencontainers.image.title="RigRun" \
+      org.opencontainers.image.description="Classification-aware AI chat server with NIST 800-53 controls and LLM routing" \
+      org.opencontainers.image.vendor="Thornveil LLC" \
+      org.opencontainers.image.authors="Jesse Morgan" \
+      org.opencontainers.image.url="https://github.com/thornveil/rigrun" \
+      org.opencontainers.image.source="https://github.com/thornveil/rigrun" \
+      org.opencontainers.image.licenses="LicenseRef-Proprietary" \
+      org.opencontainers.image.base.name="gcr.io/distroless/static-debian12:nonroot"
+
+# Copy timezone data and CA certificates from builder
+COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+
+# Copy the compiled binaries
+COPY --from=builder /build/rigrun-server /usr/local/bin/rigrun-server
+COPY --from=builder /build/healthcheck /usr/local/bin/healthcheck
+
+# Data directory for persistent state (sessions, chat history, file metadata)
+# In distroless:nonroot, UID/GID 65534 is the nonroot user
+VOLUME ["/data"]
+
+# Environment defaults
+ENV RIGRUN_DATA_DIR=/data \
+    RIGRUN_LOG_LEVEL=info \
+    TZ=UTC
+
+# Expose the API server port
+EXPOSE 8787
+
+# Run as non-root user (provided by distroless:nonroot base image)
+USER nonroot:nonroot
+
+# Native healthcheck — compiled-in Go binary, no shell/curl/wget needed
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=30s \
+    CMD ["/usr/local/bin/healthcheck"]
+
+ENTRYPOINT ["/usr/local/bin/rigrun-server"]
+CMD ["-port", "8787"]

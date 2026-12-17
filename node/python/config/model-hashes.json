@@ -1,0 +1,277 @@
+{
+  "generated_at": "2026-03-23T12:05:59Z",
+  "base_dir": "/models",
+  "file_count": 54,
+  "files": {
+    "Qwen3-0.6B-GGUF/Qwen3-0.6B-Q8_0.gguf": {
+      "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+      "size": 639446688,
+      "modified": "2026-03-21T05:11:00Z"
+    },
+    "Qwen3-8B-GGUF/Qwen3-8B-Q4_K_M.gguf": {
+      "sha256": "120307ba529eb2439d6c430d94104dabd578497bc7bfe7e322b5d9933b449bd4",
+      "size": 5027784512,
+      "modified": "2026-03-22T17:06:20Z"
+    },
+    "Qwen3-Embedding-0.6B/model.safetensors": {
+      "sha256": "0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd",
+      "size": 1191586416,
+      "modified": "2026-03-21T03:59:32Z"
+    },
+    "Qwen3-Embedding-0.6B.gguf": {
+      "sha256": "7e89cd3ab3ad1a89cb2b5c0a363ec86fdf8092c85d63263c15ab1c54dd86705e",
+      "size": 639150592,
+      "modified": "2026-03-21T05:15:54Z"
+    },
+    "Qwen3-Reranker-0.6B/model.safetensors": {
+      "sha256": "27cd75a405b9c1b46b59abfd88aaa209e6fed2a1972cde9b70e7659537c5e65b",
+      "size": 1191588280,
+      "modified": "2026-03-21T04:06:02Z"
+    },
+    "Qwen3-Reranker-0.6B.gguf": {
+      "sha256": "1059f995891155855a17422d39a7dd1940965e758eef4244c11ca9155c146c69",
+      "size": 639153312,
+      "modified": "2026-03-21T05:16:11Z"
+    },
+    "Qwen3-VL-4B-GGUF/Qwen3-VL-4B-Instruct-Q8_0.gguf": {
+      "sha256": "e30b41d2f2cc48149dfbba1b3fb2c023c7e6bf2def75833d4d43820df75efeb3",
+      "size": 4280406816,
+      "modified": "2026-03-21T08:03:35Z"
+    },
+    "Qwen3-VL-4B-GGUF/mmproj-BF16.gguf": {
+      "sha256": "364ef9a7502b7e9a834b9c013b953670f6ba2550b4a26fc043c317fa484eb53e",
+      "size": 839326368,
+      "modified": "2026-03-21T08:03:51Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00001-of-00039.safetensors": {
+      "sha256": "fde303a3336483dbbb2ed138ce0c6c50a9c154f704a1bff25d1bffd8d61ef61d",
+      "size": 1686664408,
+      "modified": "2026-03-21T23:04:49Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00002-of-00039.safetensors": {
+      "sha256": "4ff6735589c067c6ca5848513846a471bc0f50d50ab9418f8ff6ac43f5bd37be",
+      "size": 1686664408,
+      "modified": "2026-03-21T23:03:57Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00003-of-00039.safetensors": {
+      "sha256": "590eb06f9ba6de0a897af45709c9699089aff0da92f48804eb449881948bcee2",
+      "size": 1686662360,
+      "modified": "2026-03-21T23:05:26Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00004-of-00039.safetensors": {
+      "sha256": "10bde30e2c1527244d68e93f754b8d5e001a38d32622a46e246c1cd2fa94c641",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:03:50Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00005-of-00039.safetensors": {
+      "sha256": "59293f1d9269baf977716fa745fe5422b9e8ff8675c53440b0221af523b0e8b5",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:04:16Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00006-of-00039.safetensors": {
+      "sha256": "9fe6fe14ebd965a051c2f6af50a8c1441803917eaa479155eca399ab492060c0",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:03:29Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00007-of-00039.safetensors": {
+      "sha256": "10babe63091f4e65e8e2e6c258c09fa0fe4356a4347389fb93b8027b56acb0d7",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:05:09Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00008-of-00039.safetensors": {
+      "sha256": "2a05ba4e60eb840617391f7c57c4ddd3734ebe39f5a7e36a9a9f79fc536ab28b",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:04:20Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00009-of-00039.safetensors": {
+      "sha256": "00a66757df46857fde63c48b38cab11ebf190e2b211f171367d11a58f830e0bf",
+      "size": 1686664408,
+      "modified": "2026-03-21T23:05:44Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00010-of-00039.safetensors": {
+      "sha256": "0fd521042fa25a9da7029546ca7e14dd6bd0b08453804b15ccafeb8ab11309fd",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:07:02Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00011-of-00039.safetensors": {
+      "sha256": "c113b456c0b7b9a6c1b0bd786ae88421eaa4137d20bcbcdb61c469de97f1f4b7",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:06:59Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00012-of-00039.safetensors": {
+      "sha256": "d7b24c0f6593ed2c6760ed2099baca5d4e57ada9ffa3450c4d51407b3e242541",
+      "size": 1686664408,
+      "modified": "2026-03-21T23:07:05Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00013-of-00039.safetensors": {
+      "sha256": "00c0fdc0213763e3869f6224032b16602cb6d239c855a07e7304733484093601",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:07:29Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00014-of-00039.safetensors": {
+      "sha256": "226ae7229f65eaba9213acba11a60134609b5fc965e1116296670e4097b7b7b9",
+      "size": 1686664408,
+      "modified": "2026-03-21T23:07:05Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00015-of-00039.safetensors": {
+      "sha256": "193d9a622ec2f7cc9add1b610006125953f7a70e1305cda62d9023f3b9b9ea2e",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:58:27Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00016-of-00039.safetensors": {
+      "sha256": "48b57da9340fe70885b43890105bd4fa735c3f6e604ea598383b4cdf1f6e6ca8",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:58:27Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00017-of-00039.safetensors": {
+      "sha256": "0e8f8304a2fcfaa32e8d20e26600fab6e6ae39f5b02caa4a4ced6037521aa789",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:14:02Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00018-of-00039.safetensors": {
+      "sha256": "3bb4bbb77559040e60a180bae9fed67832ae522276dd3ab0892c95bbb22dbfc3",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:14:07Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00019-of-00039.safetensors": {
+      "sha256": "d2c1f15b4e3dd5fbaab7a304405df7c63e2aee106891a71f57741caec19f5b04",
+      "size": 1686664408,
+      "modified": "2026-03-21T23:14:02Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00020-of-00039.safetensors": {
+      "sha256": "42b8ed756c6aa7a19bc4479d070c9a4164269c33561caacdf71fb07653a826c4",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:14:11Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00021-of-00039.safetensors": {
+      "sha256": "582eae90fba5e8669617ef626bffe2ceb033d05a696b85f4ed132ecf5e408074",
+      "size": 1686664408,
+      "modified": "2026-03-21T23:14:52Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00022-of-00039.safetensors": {
+      "sha256": "acb50cd15a94d27644472785cdb9b7afc851e2b8b15aebba8beef530d2c168f6",
+      "size": 1686664408,
+      "modified": "2026-03-21T23:14:30Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00023-of-00039.safetensors": {
+      "sha256": "bdb99d9e980992a017dfd05dfec5946d994abee38b0a93a215cf2d94a2fe7538",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:15:35Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00024-of-00039.safetensors": {
+      "sha256": "f8ef728d215d48fab0d2cd08fa7aae26da1bb06021dc7dcea73f70687f9bf7f3",
+      "size": 1686666456,
+      "modified": "2026-03-21T23:15:41Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00025-of-00039.safetensors": {
+      "sha256": "4a55a0779fe63f676903a57b88dc978859cde8f2f5df3a6b80343d7f1d8de7b9",
+      "size": 1678277824,
+      "modified": "2026-03-21T23:16:04Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00026-of-00039.safetensors": {
+      "sha256": "54bf02e94ed0c79cb9471b9a71a6b3d67d05dbce087d78de9d2308d3631f9bb8",
+      "size": 1678277824,
+      "modified": "2026-03-21T23:15:50Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00027-of-00039.safetensors": {
+      "sha256": "6b2c3ecb5bd474d08d273c4a044a44d7e738ef1b331c55a3cd2455773a9ef698",
+      "size": 1678279872,
+      "modified": "2026-03-21T23:17:26Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00028-of-00039.safetensors": {
+      "sha256": "561ce0c59444becf591b6abf5100e1d06f444aea7f407235059ac06410e48ad0",
+      "size": 1678279872,
+      "modified": "2026-03-21T23:18:11Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00029-of-00039.safetensors": {
+      "sha256": "4571431659990790a8ff06c455cb4404811a509ad377a0b5a08f995fdfb4a6f2",
+      "size": 1678278848,
+      "modified": "2026-03-21T23:18:27Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00030-of-00039.safetensors": {
+      "sha256": "510558e050fb8333a7dead5501fb24f6d358a405043793f1606bab9ec6fedbd7",
+      "size": 1678278848,
+      "modified": "2026-03-21T23:18:16Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00031-of-00039.safetensors": {
+      "sha256": "fa379c094f5066e92176e9781fa82214acabf7b71a02b0049ae358ef79b07bc3",
+      "size": 1678278848,
+      "modified": "2026-03-21T23:18:40Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00032-of-00039.safetensors": {
+      "sha256": "0a3b0679a3106fcfe2774f0864045fe1ddc3ea861e8336cd080ca7f833775c01",
+      "size": 1678279872,
+      "modified": "2026-03-21T23:21:44Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00033-of-00039.safetensors": {
+      "sha256": "b7aa6dac57fb7eb6c777323c3acce6915a976932239256cbf9dc0d1e178566eb",
+      "size": 1678279872,
+      "modified": "2026-03-21T23:18:47Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00034-of-00039.safetensors": {
+      "sha256": "d9fd312ce381b45223563d6b57ed7dfc16a430842041fdfa5fc745337a4b8a52",
+      "size": 1678278848,
+      "modified": "2026-03-21T23:19:07Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00035-of-00039.safetensors": {
+      "sha256": "80712c350d2ed7d1b2c7e36f1e248df71de9e9d69267cd13d8a758bb7803b5ab",
+      "size": 1678277824,
+      "modified": "2026-03-21T23:24:14Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00036-of-00039.safetensors": {
+      "sha256": "c5dc77c3337330aca3ea9ac62ca82a2e990ee3da963ad400831ebcd1df9b3617",
+      "size": 1678279872,
+      "modified": "2026-03-21T23:21:30Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00037-of-00039.safetensors": {
+      "sha256": "453b46b318b30e52fd8814414f2628ea31270923ec41abe613d6e0bb23effa17",
+      "size": 6398416496,
+      "modified": "2026-03-21T23:23:55Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00038-of-00039.safetensors": {
+      "sha256": "1db48e4b3046dfa807a8dedce36fe216e5e8dac735be687cdea4ffbd191a8b08",
+      "size": 6439563496,
+      "modified": "2026-03-21T23:24:17Z"
+    },
+    "Qwen3.5-122B-A10B-GPTQ-Int4/model.safetensors-00039-of-00039.safetensors": {
+      "sha256": "862e646d86395d6150d3b8b05a2b6b469570c4829f9402d8ab48e1fae2609f04",
+      "size": 5407023640,
+      "modified": "2026-03-21T23:24:07Z"
+    },
+    "Qwen3.5-122B-A10B-UD-Q4_K_XL/UD-Q4_K_XL/Qwen3.5-122B-A10B-UD-Q4_K_XL-00001-of-00003.gguf": {
+      "sha256": "467c9bd92ea518539cf75bf5a5fbfbd35e9a0b40d766ccaa67bf120e12041df3",
+      "size": 10943552,
+      "modified": "2026-03-21T04:00:16Z"
+    },
+    "Qwen3.5-122B-A10B-UD-Q4_K_XL/UD-Q4_K_XL/Qwen3.5-122B-A10B-UD-Q4_K_XL-00002-of-00003.gguf": {
+      "sha256": "ecdbd42d43b0df9fa0ef9a584e09e95a43966ef03a122aba0b87a99d44d9ad98",
+      "size": 49640779424,
+      "modified": "2026-03-21T04:22:13Z"
+    },
+    "Qwen3.5-122B-A10B-UD-Q4_K_XL/UD-Q4_K_XL/Qwen3.5-122B-A10B-UD-Q4_K_XL-00003-of-00003.gguf": {
+      "sha256": "13300e0f059e6fa21aa0fabde2a554f9deea366c0e54f268045769b214b28c97",
+      "size": 27378273056,
+      "modified": "2026-03-21T04:10:53Z"
+    },
+    "Qwen3.5-27B-GGUF/Qwen3.5-27B-Q2_K.gguf": {
+      "sha256": "e220893280c43b54bd56721aa2a90cf797d05af0137735e0bf5527c9e95bfce0",
+      "size": 10711664544,
+      "modified": "2026-03-22T17:01:04Z"
+    },
+    "Qwen3.5-27B-GGUF/Qwen3.5-27B-Q3_K_S.gguf": {
+      "sha256": "1d8a9fa8573fe9d99adfbe350e69d3d5f4a206b4b1db54df839c3264160ebdc1",
+      "size": 12073953184,
+      "modified": "2026-03-22T17:00:04Z"
+    },
+    "Qwen3.5-27B-GGUF/Qwen3.5-27B-Q6_K.gguf": {
+      "sha256": "69e0f8527e0d937097cbcd486b51e2effaed963f49ef7962c9ef3eab45164ff8",
+      "size": 22453933984,
+      "modified": "2026-03-21T05:23:44Z"
+    },
+    "Skywork-Reward-V2-Qwen3-0.6B/model.safetensors": {
+      "sha256": "3d69b6b2547da609fabfe9fe21bf7f860bf7ceb5e0bb0a06fcf45005b7076988",
+      "size": 1192137232,
+      "modified": "2026-03-21T20:01:13Z"
+    }
+  }
+}

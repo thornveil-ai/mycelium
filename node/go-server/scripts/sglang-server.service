@@ -1,0 +1,60 @@
+# Copyright (c) 2024-2026 Jesse Morgan / Thornveil LLC
+# SPDX-License-Identifier: LicenseRef-Proprietary
+#
+# SGLang server for Qwen3.5-122B-A10B with MTP speculative decoding.
+# Port 8090 — secondary engine (Triton int4 MoE path).
+#
+# BENCHMARK RESULTS (2026-03-22):
+#   SGLang GPTQ-Int4 no MTP:       62 tok/s
+#   SGLang GPTQ-Int4 MTP+CUDAgraph: 56 tok/s (MTP hurts — Triton kernel too slow)
+#   llama.cpp Q4_K_XL GGUF:        100 tok/s (WINNER — use as primary)
+#
+# KEY DISCOVERY: --quantization moe_wna16 routes GPTQ MoE through Triton
+# instead of broken Marlin kernels on SM_120 (Blackwell).
+# Patched qwen3_5_mtp.py line 116: assert → graceful embed_tokens fallback.
+#
+# NOTE: Cannot run simultaneously with llama-server (both need ~80GB VRAM).
+# Use switch-engine.sh for mode-switch orchestration.
+
+[Unit]
+Description=RigRun SGLang Server (MTP Speculative Decoding)
+After=network.target
+Conflicts=llama-server.service llama-embed.service llama-rerank.service llama-classify.service llama-vision.service
+
+[Service]
+Type=simple
+User=exx
+Group=exx
+WorkingDirectory=/opt/rigrun
+Environment=CUDA_VISIBLE_DEVICES=0
+Environment=CUDA_HOME=/usr/local/cuda-13.0
+Environment=PATH=/usr/local/cuda-13.0/bin:/opt/rigrun-venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=TORCH_CUDA_ARCH_LIST=12.0
+
+ExecStart=/opt/rigrun-venv/bin/python -m sglang.launch_server \
+    --model-path /models/Qwen3.5-122B-A10B-GPTQ-Int4 \
+    --port 8090 \
+    --host 0.0.0.0 \
+    --quantization moe_wna16 \
+    --dtype bfloat16 \
+    --attention-backend triton \
+    --disable-radix-cache \
+    --context-length 16384 \
+    --mem-fraction-static 0.88 \
+    --max-running-requests 8 \
+    --speculative-algo NEXTN \
+    --speculative-num-steps 3 \
+    --speculative-eagle-topk 1
+
+ExecStop=/bin/kill -TERM $MAINPID
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=600
+TimeoutStopSec=30
+
+# Resource limits
+LimitNOFILE=65535
+LimitMEMLOCK=infinity
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,313 @@
+Here is a complete, single-file Python CLI tool designed to manage a Mycelium mesh node. It uses `argparse` for command parsing and `requests` for interacting with the node's REST API.
+
+### Prerequisites
+
+You will need the `requests` library installed:
+```bash
+pip install requests
+```
+
+### `mycelium_cli.py`
+
+```python
+#!/usr/bin/env python3
+"""
+Mycelium Mesh Node CLI Tool
+
+A command-line interface for managing a Mycelium mesh node via its REST API.
+"""
+
+import argparse
+import sys
+import time
+import json
+from typing import Optional, Dict, Any
+
+try:
+    import requests
+except ImportError:
+    print("Error: 'requests' library is required. Install it via: pip install requests")
+    sys.exit(1)
+
+# Configuration
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8080
+API_BASE = f"http://{DEFAULT_HOST}:{DEFAULT_PORT}/api/v1"
+
+def make_request(method: str, endpoint: str, data: Optional[Dict] = None) -> Dict[str, Any]:
+    """
+    Helper function to make HTTP requests to the Mycelium node.
+    Handles errors and returns the JSON response.
+    """
+    url = f"{API_BASE}/{endpoint}"
+    
+    try:
+        if method == "GET":
+            response = requests.get(url, timeout=10)
+        elif method == "POST":
+            response = requests.post(url, json=data, timeout=10)
+        else:
+            raise ValueError(f"Unsupported method: {method}")
+        
+        response.raise_for_status()
+        return response.json()
+    
+    except requests.exceptions.ConnectionError:
+        print(f"Error: Could not connect to Mycelium node at {url}. Is the node running?")
+        sys.exit(1)
+    except requests.exceptions.Timeout:
+        print(f"Error: Request timed out connecting to {url}.")
+        sys.exit(1)
+    except requests.exceptions.HTTPError as e:
+        print(f"Error: Server returned {e.response.status_code}: {e.response.text}")
+        sys.exit(1)
+    except json.JSONDecodeError:
+        print("Error: Invalid JSON response from server.")
+        sys.exit(1)
+
+# --- Command Handlers ---
+
+def cmd_status(args):
+    """Show node health, model info, and connected peers."""
+    print("Fetching node status...")
+    data = make_request("GET", "status")
+    
+    print("\n--- Node Health ---")
+    print(f"Status: {data.get('status', 'Unknown')}")
+    print(f"Uptime: {data.get('uptime', 'N/A')}")
+    print(f"Memory Usage: {data.get('memory_usage', 'N/A')}")
+    
+    print("\n--- Model Info ---")
+    model = data.get('model', {})
+    print(f"Model Name: {model.get('name', 'N/A')}")
+    print(f"Version: {model.get('version', 'N/A')}")
+    print(f"Quantization: {model.get('quantization', 'N/A')}")
+    
+    print("\n--- Connected Peers ---")
+    peers = data.get('connected_peers', [])
+    if not peers:
+        print("No peers connected.")
+    else:
+        for peer in peers:
+            print(f"  - ID: {peer.get('id')} | Latency: {peer.get('latency_ms', 'N/A')}ms")
+
+def cmd_peers(args):
+    """List all known peers with capabilities and reputation."""
+    print("Fetching peer list...")
+    data = make_request("GET", "peers")
+    
+    peers = data.get('peers', [])
+    if not peers:
+        print("No known peers found.")
+        return
+
+    print(f"{'Peer ID':<20} {'Capabilities':<30} {'Reputation':<15} {'Status'}")
+    print("-" * 80)
+    for peer in peers:
+        caps = ", ".join(peer.get('capabilities', []))
+        rep = peer.get('reputation', 'N/A')
+        status = peer.get('status', 'Unknown')
+        print(f"{peer.get('id', 'N/A'):<20} {caps:<30} {rep:<15} {status}")
+
+def cmd_route(args):
+    """Show routing table and recent routing decisions."""
+    print("Fetching routing information...")
+    data = make_request("GET", "routing")
+    
+    print("\n--- Routing Table ---")
+    table = data.get('routing_table', [])
+    if not table:
+        print("Routing table is empty.")
+    else:
+        for route in table:
+            print(f"  Destination: {route.get('destination')} via {route.get('next_hop')} (Cost: {route.get('cost')})")
+
+    print("\n--- Recent Decisions ---")
+    decisions = data.get('recent_decisions', [])
+    if not decisions:
+        print("No recent routing decisions.")
+    else:
+        for dec in decisions:
+            print(f"  [{dec.get('timestamp')}] Route: {dec.get('path')} | Reason: {dec.get('reason')}")
+
+def cmd_adapters(args):
+    """List local LoRA adapters with gossip status."""
+    print("Fetching adapter status...")
+    data = make_request("GET", "adapters")
+    
+    adapters = data.get('adapters', [])
+    if not adapters:
+        print("No LoRA adapters loaded.")
+        return
+
+    print(f"{'Adapter Name':<25} {'Source':<20} {'Gossip Status':<15} {'Active'}")
+    print("-" * 80)
+    for adapter in adapters:
+        name = adapter.get('name', 'Unknown')
+        source = adapter.get('source', 'Local')
+        gossip = adapter.get('gossip_status', 'Idle')
+        active = "Yes" if adapter.get('is_active', False) else "No"
+        print(f"{name:<25} {source:<20} {gossip:<15} {active}")
+
+def cmd_send(args):
+    """Send a chat message through the mesh."""
+    message = args.message
+    if not message:
+        print("Error: Message cannot be empty.")
+        sys.exit(1)
+        
+    print(f"Sending message: '{message}'...")
+    data = make_request("POST", "send", data={"message": message})
+    
+    if data.get('success'):
+        print(f"Message sent successfully. Message ID: {data.get('message_id')}")
+        print(f"Broadcasted to {data.get('peers_reached', 0)} peers.")
+    else:
+        print(f"Failed to send message: {data.get('error', 'Unknown error')}")
+
+def cmd_benchmark(args):
+    """Run performance benchmarks."""
+    print("Starting performance benchmarks...")
+    print("This may take a few moments depending on network load.")
+    
+    # Optional: allow user to specify duration or iterations if needed in future
+    data = make_request("POST", "benchmark", data={"type": "full"})
+    
+    print("\n--- Benchmark Results ---")
+    
+    latency = data.get('latency', {})
+    print(f"Latency (Avg): {latency.get('avg_ms', 'N/A')}ms")
+    print(f"Latency (P99): {latency.get('p99_ms', 'N/A')}ms")
+    
+    throughput = data.get('throughput', {})
+    print(f"Throughput: {throughput.get('tokens_per_sec', 'N/A')} tokens/sec")
+    
+    consistency = data.get('style_consistency', {})
+    print(f"Style Consistency Score: {consistency.get('score', 'N/A')}/100")
+    
+    if data.get('errors'):
+        print("\nWarnings/Errors encountered:")
+        for err in data.get('errors'):
+            print(f"  - {err}")
+
+def cmd_join(args):
+    """Join an existing mesh via seed node."""
+    seed_url = args.seed_url
+    print(f"Attempting to join mesh via seed: {seed_url}...")
+    
+    data = make_request("POST", "join", data={"seed_url": seed_url})
+    
+    if data.get('success'):
+        print("Successfully joined the mesh network.")
+        print(f"Seed Node: {data.get('seed_id')}")
+        print(f"Initial Peers Discovered: {data.get('initial_peers_count', 0)}")
+    else:
+        print(f"Failed to join mesh: {data.get('error', 'Unknown error')}")
+
+# --- Argument Parser Setup ---
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Mycelium Mesh Node CLI Manager",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  %(prog)s status
+  %(prog)s peers
+  %(prog)s send "Hello mesh network!"
+  %(prog)s join http://192.168.1.50:8080
+        """
+    )
+    
+    # Global arguments (optional for future expansion)
+    parser.add_argument('--host', default=DEFAULT_HOST, help='Node host IP (default: 127.0.0.1)')
+    parser.add_argument('--port', type=int, default=DEFAULT_PORT, help='Node port (default: 8080)')
+
+    subparsers = parser.add_subparsers(dest='command', help='Available commands')
+
+    # 1. Status
+    parser_status = subparsers.add_parser('status', help='Show node health and info')
+    parser_status.set_defaults(func=cmd_status)
+
+    # 2. Peers
+    parser_peers = subparsers.add_parser('peers', help='List known peers')
+    parser_peers.set_defaults(func=cmd_peers)
+
+    # 3. Route
+    parser_route = subparsers.add_parser('route', help='Show routing table')
+    parser_route.set_defaults(func=cmd_route)
+
+    # 4. Adapters
+    parser_adapters = subparsers.add_parser('adapters', help='List LoRA adapters')
+    parser_adapters.set_defaults(func=cmd_adapters)
+
+    # 5. Send
+    parser_send = subparsers.add_parser('send', help='Send a chat message')
+    parser_send.add_argument('message', type=str, help='The message to send')
+    parser_send.set_defaults(func=cmd_send)
+
+    # 6. Benchmark
+    parser_bench = subparsers.add_parser('benchmark', help='Run performance benchmarks')
+    parser_bench.set_defaults(func=cmd_benchmark)
+
+    # 7. Join
+    parser_join = subparsers.add_parser('join', help='Join mesh via seed node')
+    parser_join.add_argument('seed_url', type=str, help='URL of the seed node')
+    parser_join.set_defaults(func=cmd_join)
+
+    args = parser.parse_args()
+
+    if not args.command:
+        parser.print_help()
+        sys.exit(0)
+
+    # Update global API base if host/port changed
+    global API_BASE
+    API_BASE = f"http://{args.host}:{args.port}/api/v1"
+
+    # Execute command
+    args.func(args)
+
+if __name__ == "__main__":
+    main()
+```
+
+### How to Use
+
+1.  **Save the file**: Save the code above as `mycelium_cli.py`.
+2.  **Make it executable** (optional, on Linux/macOS):
+    ```bash
+    chmod +x mycelium_cli.py
+    ```
+3.  **Run commands**:
+    Ensure your Mycelium node is running and listening on `127.0.0.1:8080` (or adjust `--host` and `--port` flags).
+
+    ```bash
+    # Check node health
+    python mycelium_cli.py status
+
+    # List peers
+    python mycelium_cli.py peers
+
+    # Send a message
+    python mycelium_cli.py send "Hello from the CLI!"
+
+    # Join a new mesh
+    python mycelium_cli.py join http://192.168.1.100:8080
+
+    # Run benchmarks
+    python mycelium_cli.py benchmark
+
+    # View routing table
+    python mycelium_cli.py route
+
+    # Check LoRA adapters
+    python mycelium_cli.py adapters
+    ```
+
+### Implementation Notes
+
+*   **Error Handling**: The `make_request` function handles connection errors, timeouts, and HTTP errors gracefully, printing user-friendly messages instead of crashing with a stack trace.
+*   **Extensibility**: The code uses a modular structure where each command maps to a specific function (`cmd_status`, `cmd_peers`, etc.), making it easy to add new commands in the future.
+*   **Mocking**: Since this tool relies on a running REST API, if you are testing without a real node, you would need to mock the `requests` library or run a dummy server that returns the JSON structures expected in the code (e.g., `{"status": "healthy", "uptime": "1h"}`).
+*   **Configuration**: The `--host` and `--port` flags allow you to connect to remote nodes or nodes running on non-standard ports.

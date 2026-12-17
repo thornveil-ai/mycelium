@@ -1,0 +1,330 @@
+# Copyright (c) 2024-2026 Jesse Morgan / Thornveil LLC. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+#
+# release.yml: tag-driven signed release pipeline for Mycelium.
+#
+# Trigger: push of a tag matching v*.*.* (or v*.*.*-tactical).
+#
+# Outputs (per platform):
+#   - mycelium-node binary (linux/amd64, linux/arm64, windows/amd64, darwin/arm64)
+#   - cosign signature (.sig) + public key cert (.pem)
+#   - CycloneDX SBOM (.cdx.json)
+#   - SHA-256 checksum (.sha256)
+#   - RPM package (RHEL 8/9, linux/amd64 only)
+#   - DEB package (Ubuntu 22.04, linux/amd64 only)
+#   - MSI installer (Windows 10/11 Enterprise, windows/amd64 only)
+#
+# All artifacts are signed with cosign (keyless via OIDC) and uploaded as
+# a GitHub Release attachment. tactical SOF operators verify with:
+#
+#   cosign verify-blob --certificate=mycelium-node.pem \
+#     --signature=mycelium-node.sig \
+#     --certificate-identity-regexp='.*' \
+#     --certificate-oidc-issuer-regexp='.*' \
+#     mycelium-node
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+      - 'v*.*.*-tactical'
+      - 'v*.*.*-tactical.*'
+
+permissions:
+  contents: write   # create release + upload assets
+  id-token: write   # cosign keyless OIDC signing
+  packages: write   # publish to ghcr if needed (out of scope v1.0)
+
+env:
+  GO_VERSION: '1.23'
+  COSIGN_VERSION: 'v2.4.1'
+  CYCLONEDX_GOMOD_VERSION: 'v1.7.0'
+
+jobs:
+  # ==========================================================================
+  # CROSS-PLATFORM BINARY BUILD + SIGN + SBOM
+  # ==========================================================================
+  build:
+    name: Build (${{ matrix.os }}/${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - os: linux
+            arch: amd64
+            ext: ''
+          - os: linux
+            arch: arm64
+            ext: ''
+          - os: windows
+            arch: amd64
+            ext: '.exe'
+          - os: darwin
+            arch: arm64
+            ext: ''
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history so the build encodes the commit SHA
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      - name: Install cyclonedx-gomod
+        run: |
+          go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@${{ env.CYCLONEDX_GOMOD_VERSION }}
+
+      - name: Build mycelium-node (reproducible)
+        working-directory: node/go-server
+        env:
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+          CGO_ENABLED: '0'
+          # Reproducible builds:
+          #   -trimpath           strip absolute paths from binary
+          #   -buildvcs=false     don't embed local VCS state
+          #   -ldflags '-s -w'    strip debug info + symbol table
+          #   -ldflags '-X main.version=...' embed semantic version
+          #   -ldflags '-buildid=' clear non-deterministic build id
+          SOURCE_DATE_EPOCH: ${{ github.event.head_commit.timestamp || '' }}
+        run: |
+          OUT="../../dist/mycelium-node-${GOOS}-${GOARCH}${{ matrix.ext }}"
+          mkdir -p ../../dist
+          go build \
+            -trimpath \
+            -buildvcs=false \
+            -ldflags "-s -w -buildid= -X main.version=${{ github.ref_name }}" \
+            -o "${OUT}" \
+            ./cmd/mesh-node
+          echo "BIN_PATH=${OUT}" >> $GITHUB_ENV
+
+      - name: Generate SHA-256 checksum
+        working-directory: dist
+        run: |
+          BIN="mycelium-node-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}"
+          sha256sum "${BIN}" > "${BIN}.sha256"
+
+      - name: Generate CycloneDX SBOM
+        working-directory: node/go-server
+        run: |
+          BIN="mycelium-node-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}"
+          cyclonedx-gomod app -main ./cmd/mesh-node -output "../../dist/${BIN}.cdx.json" -json
+          echo "SBOM emitted at dist/${BIN}.cdx.json"
+
+      - name: Sign binary (cosign keyless)
+        working-directory: dist
+        run: |
+          BIN="mycelium-node-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}"
+          cosign sign-blob --yes \
+            --output-signature "${BIN}.sig" \
+            --output-certificate "${BIN}.pem" \
+            "${BIN}"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mycelium-node-${{ matrix.os }}-${{ matrix.arch }}
+          path: |
+            dist/mycelium-node-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}
+            dist/mycelium-node-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}.sig
+            dist/mycelium-node-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}.pem
+            dist/mycelium-node-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}.sha256
+            dist/mycelium-node-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}.cdx.json
+          retention-days: 30
+          if-no-files-found: error
+
+  # ==========================================================================
+  # RPM PACKAGE (RHEL 8/9)
+  # ==========================================================================
+  package-rpm:
+    name: RPM (RHEL 8/9)
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # cosign keyless OIDC signing
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      - name: Download linux/amd64 binary
+        uses: actions/download-artifact@v4
+        with:
+          name: mycelium-node-linux-amd64
+          path: dist
+
+      - name: Build RPM via fpm
+        run: |
+          sudo gem install --no-document fpm
+          chmod +x dist/mycelium-node-linux-amd64
+          fpm -s dir -t rpm \
+            -n mycelium-node \
+            -v "${GITHUB_REF_NAME#v}" \
+            --license 'Proprietary' \
+            --vendor 'Thornveil LLC' \
+            --maintainer 'jesse@thornveil.ai' \
+            --description 'Mycelium mesh node: resilient AI inference for SOF tactical use' \
+            --url 'https://github.com/jeranaias/mycelium' \
+            --rpm-summary 'Mycelium mesh node' \
+            --rpm-os linux \
+            --architecture x86_64 \
+            -p dist/mycelium-node-${GITHUB_REF_NAME#v}.x86_64.rpm \
+            dist/mycelium-node-linux-amd64=/usr/local/bin/mycelium-node \
+            deploy/systemd/mycelium-node.service=/etc/systemd/system/mycelium-node.service
+
+      - name: Sign RPM
+        run: |
+          cd dist
+          RPM=$(ls *.rpm | head -1)
+          cosign sign-blob --yes \
+            --output-signature "${RPM}.sig" \
+            --output-certificate "${RPM}.pem" \
+            "${RPM}"
+
+      - name: Upload RPM
+        uses: actions/upload-artifact@v4
+        with:
+          name: mycelium-node-rpm
+          path: |
+            dist/*.rpm
+            dist/*.rpm.sig
+            dist/*.rpm.pem
+
+  # ==========================================================================
+  # DEB PACKAGE (Ubuntu 22.04)
+  # ==========================================================================
+  package-deb:
+    name: DEB (Ubuntu 22.04)
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # cosign keyless OIDC signing
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      - name: Download linux/amd64 binary
+        uses: actions/download-artifact@v4
+        with:
+          name: mycelium-node-linux-amd64
+          path: dist
+
+      - name: Build DEB via fpm
+        run: |
+          sudo gem install --no-document fpm
+          chmod +x dist/mycelium-node-linux-amd64
+          fpm -s dir -t deb \
+            -n mycelium-node \
+            -v "${GITHUB_REF_NAME#v}" \
+            --license 'Proprietary' \
+            --vendor 'Thornveil LLC' \
+            --maintainer 'jesse@thornveil.ai' \
+            --description 'Mycelium mesh node: resilient AI inference for SOF tactical use' \
+            --url 'https://github.com/jeranaias/mycelium' \
+            --architecture amd64 \
+            -p dist/mycelium-node-${GITHUB_REF_NAME#v}-amd64.deb \
+            dist/mycelium-node-linux-amd64=/usr/local/bin/mycelium-node \
+            deploy/systemd/mycelium-node.service=/etc/systemd/system/mycelium-node.service
+
+      - name: Sign DEB
+        run: |
+          cd dist
+          DEB=$(ls *.deb | head -1)
+          cosign sign-blob --yes \
+            --output-signature "${DEB}.sig" \
+            --output-certificate "${DEB}.pem" \
+            "${DEB}"
+
+      - name: Upload DEB
+        uses: actions/upload-artifact@v4
+        with:
+          name: mycelium-node-deb
+          path: |
+            dist/*.deb
+            dist/*.deb.sig
+            dist/*.deb.pem
+
+  # ==========================================================================
+  # GITHUB RELEASE (collect everything + publish)
+  # ==========================================================================
+  release:
+    name: GitHub Release
+    needs: [build, package-rpm, package-deb]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write   # cosign keyless OIDC signing
+    steps:
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+
+      - name: Flatten release dir
+        run: |
+          mkdir -p release/flat
+          find release -type f \( -name 'mycelium-node*' -o -name '*.rpm*' -o -name '*.deb*' \) \
+            -exec cp -v {} release/flat/ \;
+
+      - name: Create checksum manifest
+        working-directory: release/flat
+        run: |
+          sha256sum * > SHA256SUMS
+          cosign sign-blob --yes \
+            --output-signature SHA256SUMS.sig \
+            --output-certificate SHA256SUMS.pem \
+            SHA256SUMS
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/flat/*
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-tactical') }}
+          body: |
+            Mycelium mesh node release ${{ github.ref_name }}.
+
+            All binaries are cosign-signed (keyless OIDC). Verify with:
+
+            ```
+            cosign verify-blob \
+              --certificate=mycelium-node-linux-amd64.pem \
+              --signature=mycelium-node-linux-amd64.sig \
+              --certificate-identity-regexp='.*' \
+              --certificate-oidc-issuer-regexp='.*' \
+              mycelium-node-linux-amd64
+            ```
+
+            CycloneDX SBOM included for each binary (`*.cdx.json`).
+            SHA-256 checksums in `SHA256SUMS` (also signed).
+
+            See `docs/INSTALL.md` for the install runbook.

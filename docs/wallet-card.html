@@ -1,0 +1,211 @@
+<!--
+  Copyright (c) 2024-2026 Jesse Morgan / Thornveil LLC
+  SPDX-License-Identifier: LicenseRef-Proprietary
+-->
+<!DOCTYPE html>
+<!--
+  Mycelium Mycelium v1.0 -- printable wallet card.
+
+  Sized for standard credit card stock (3.375" x 2.125", CR80).
+  Print at 100% scale on heavy cardstock; laminate; trim to crop marks.
+
+  Two cards per US Letter sheet (4 cards if duplex).
+
+  Print path:
+    1. Open this file in Chrome / Edge / Firefox.
+    2. Ctrl+P -> Destination: Save as PDF -> Layout: Portrait
+       -> Margins: None -> Scale: 100%.
+    3. Print the resulting PDF on cardstock at a print shop.
+    4. Cut along the dotted lines.
+    5. Laminate (5 mil pouch).
+
+  Operators carry one in their cargo pocket; the team admin keeps a
+  spare in the team's primary comms binder.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mycelium Wallet Card -- printable</title>
+<style>
+  /* Card geometry: CR80 credit-card size at 300 DPI.
+     3.375" wide x 2.125" tall = 1012.5 x 637.5 px at 300 DPI. */
+  @page {
+    size: letter portrait;
+    margin: 0.5in 0.5in;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    background: #fff; color: #111;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    margin: 0; padding: 0;
+  }
+
+  .sheet {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 0.25in;
+    padding: 0.5in 0;
+  }
+
+  .card {
+    width: 3.375in;
+    height: 2.125in;
+    border: 1px dashed #999;
+    border-radius: 0.0625in;
+    padding: 0.10in 0.14in;
+    background: #fff;
+    color: #111;
+    page-break-inside: avoid;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Front of card: identity + panic gesture + status line. */
+  .card.front {
+    background: linear-gradient(135deg, #0a0e14 0%, #1a2740 100%);
+    color: #d7dde3;
+    border: 0.5pt solid #1a2740;
+  }
+  .card.front .top {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 0.5pt solid #2a3340;
+    padding-bottom: 0.04in; margin-bottom: 0.08in;
+  }
+  .card.front .top .brand {
+    font-size: 11pt; font-weight: 700; color: #58a6ff; letter-spacing: 0.5pt;
+  }
+  .card.front .top .v { font-size: 6pt; color: #6e7986; }
+  .card.front .panic {
+    background: #f85149; color: #000;
+    text-align: center; font-weight: 800; font-size: 10pt;
+    padding: 0.05in 0.06in; margin: 0.05in 0;
+    border-radius: 0.04in; letter-spacing: 0.5pt;
+  }
+  .card.front .panic-cmd {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 6.5pt; text-align: center; color: #f8e249;
+    margin: 0.02in 0 0.06in;
+  }
+  .card.front .row {
+    display: flex; justify-content: space-between;
+    margin: 0.02in 0; font-size: 6.5pt; color: #d7dde3;
+  }
+  .card.front .row .key { color: #6e7986; min-width: 0.55in; }
+  .card.front .row .cmd {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    color: #58a6ff;
+  }
+  .card.front .footer {
+    position: absolute; bottom: 0.06in; left: 0.14in; right: 0.14in;
+    font-size: 5.5pt; color: #6e7986;
+    display: flex; justify-content: space-between;
+  }
+
+  /* Back of card: scenarios + escalation. */
+  .card.back {
+    background: #0a0e14; color: #d7dde3;
+  }
+  .card.back h2 {
+    font-size: 7pt; color: #58a6ff; text-transform: uppercase;
+    letter-spacing: 0.5pt; margin: 0 0 0.04in; font-weight: 700;
+  }
+  .card.back .scenarios {
+    font-size: 6pt; line-height: 1.4;
+  }
+  .card.back .scenarios li {
+    margin: 0.025in 0; padding-left: 0.04in;
+  }
+  .card.back .scenarios .label {
+    font-weight: 700; color: #f8e249;
+  }
+  .card.back .escalation {
+    margin-top: 0.06in; padding: 0.04in 0.06in;
+    background: #1a2740; border-left: 0.025in solid #f85149;
+    font-size: 6pt; color: #d7dde3;
+  }
+  .card.back .escalation .label {
+    color: #f85149; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5pt;
+  }
+
+  /* Print: hide screen-only chrome. */
+  @media print {
+    .screen-only { display: none !important; }
+    .card { border: 0.5pt dashed #000; }
+  }
+
+  /* Screen-only header for browser preview. */
+  .screen-only {
+    background: #f8f8f8;
+    padding: 12pt 14pt;
+    border-bottom: 1px solid #ccc;
+    font-size: 10pt;
+    line-height: 1.4;
+    color: #444;
+  }
+  .screen-only h1 { margin: 0 0 4pt; font-size: 14pt; color: #111; }
+  .screen-only code { background: #eee; padding: 1pt 4pt; border-radius: 2pt; }
+</style>
+</head>
+<body>
+
+<div class="screen-only">
+  <h1>Mycelium tactical Wallet Card -- Printable</h1>
+  Open in Chrome / Edge / Firefox. <code>Ctrl+P</code> -> Destination: Save as PDF
+  -> Margins: None -> Scale: 100%. Print on heavy cardstock; laminate (5 mil
+  pouch); cut along dashed lines.
+  <br>
+  Two cards per sheet: one front, one back. Print double-sided to put both
+  on a single card.
+</div>
+
+<div class="sheet">
+
+  <!-- FRONT -->
+  <div class="card front">
+    <div class="top">
+      <div class="brand">MYCELIUM</div>
+      <div class="v">Mycelium v1.0</div>
+    </div>
+
+    <div class="panic">PANIC -- ZEROIZE</div>
+    <div class="panic-cmd">F12 (Toughbook) -- OR --<br>
+      sudo systemctl stop mycelium-node && sudo mycelium-node zeroize
+    </div>
+
+    <div class="row"><span class="key">START</span><span class="cmd">sudo systemctl start mycelium-node</span></div>
+    <div class="row"><span class="key">STOP</span><span class="cmd">sudo systemctl stop mycelium-node</span></div>
+    <div class="row"><span class="key">STATUS</span><span class="cmd">mycelium-node status</span></div>
+    <div class="row"><span class="key">PRE-FLIGHT</span><span class="cmd">bash /usr/local/share/mycelium/preflight.sh</span></div>
+    <div class="row"><span class="key">INVITE</span><span class="cmd">mycelium-node invite --ttl 1h</span></div>
+
+    <div class="footer">
+      <span>Thornveil LLC</span>
+      <span>jesse@thornveil.ai</span>
+    </div>
+  </div>
+
+  <!-- BACK -->
+  <div class="card back">
+    <h2>In-Mission Scenarios</h2>
+    <ul class="scenarios" style="list-style:none; padding:0; margin:0">
+      <li><span class="label">SATCOM dropped:</span> No action. Mesh continues local.</li>
+      <li><span class="label">Teammate offline:</span> Mesh degrades gracefully. No action.</li>
+      <li><span class="label">Capture imminent:</span> Press F12 (Toughbook) or run panic command above.</li>
+      <li><span class="label">Add new device:</span> Admin issues invite via dashboard or CLI; new operator scans QR or types 5 words.</li>
+      <li><span class="label">Service won't start:</span> sudo journalctl -u mycelium-node -n 50</li>
+      <li><span class="label">Pre-flight fails:</span> Read failed lines; fix; retry. Don't deploy this device until green.</li>
+    </ul>
+
+    <div class="escalation">
+      <div class="label">Call S6 if:</div>
+      pre-flight fails repeatedly &middot; captured device suspected &middot;
+      mesh secret rotation needed &middot; error not on this card.
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

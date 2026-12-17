@@ -1,0 +1,111 @@
+<!--
+  Copyright (c) 2024-2026 Jesse Morgan / Thornveil LLC
+  SPDX-License-Identifier: LicenseRef-Proprietary
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Join {{.InviterName}}'s Mycelium mesh</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0d1117; --fg: #c9d1d9; --muted: #8b949e;
+    --accent: #58a6ff; --green: #3fb950; --card: #161b22; --border: #30363d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--fg); margin: 0;
+    min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px;
+  }
+  .card {
+    max-width: 640px; width: 100%;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 32px;
+  }
+  h1 { font-size: 24px; margin: 0 0 8px; line-height: 1.3; }
+  p.lead { color: var(--muted); margin: 0 0 24px; font-size: 15px; }
+  h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin: 24px 0 12px; }
+  .download {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; border: 1px solid var(--border); border-radius: 8px;
+    margin-bottom: 8px; transition: border-color 0.1s;
+  }
+  .download:hover { border-color: var(--accent); }
+  .download.recommended { border-color: var(--green); background: rgba(63, 185, 80, 0.05); }
+  .download .meta { display: flex; flex-direction: column; gap: 2px; }
+  .download .label { font-weight: 500; }
+  .download .sub { font-size: 12px; color: var(--muted); }
+  .download .pill {
+    background: var(--green); color: #0d1117; font-size: 11px;
+    padding: 2px 8px; border-radius: 10px; font-weight: 500; margin-left: 8px;
+  }
+  a.btn {
+    background: var(--accent); color: #0d1117; padding: 8px 16px;
+    border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 14px;
+    display: inline-block;
+  }
+  a.btn:hover { background: #4090ee; }
+  .invite-info {
+    background: #0a0e14; border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px; font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px; word-break: break-all; user-select: all;
+  }
+  .invite-info .key { color: var(--muted); display: inline-block; min-width: 70px; }
+  ol { padding-left: 22px; margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+  ol li { margin-bottom: 6px; }
+  ol code {
+    background: #0a0e14; padding: 2px 6px; border-radius: 3px;
+    font-size: 12px; color: var(--fg);
+  }
+  .footer { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  .footer a { color: var(--muted); }
+  .empty { padding: 16px; text-align: center; color: var(--muted); font-style: italic; border: 1px dashed var(--border); border-radius: 6px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>{{.InviterName}} invited you to their Mycelium mesh.</h1>
+  <p class="lead">
+    Mycelium is a distributed AI mesh: install on any device, peer it with other people's devices, and pool inference + safety+governance across the network. Free for personal use.
+  </p>
+
+  <h2>1. Download the installer</h2>
+  {{if .Downloads}}
+    {{range .Downloads}}
+      <div class="download{{if .Recommended}} recommended{{end}}">
+        <div class="meta">
+          <span class="label">{{.DisplayOS}}{{if .Recommended}} <span class="pill">recommended for your OS</span>{{end}}</span>
+          <span class="sub">{{.Filename}} &middot; {{printf "%.1f" .SizeMB}} MB</span>
+        </div>
+        <a class="btn" href="{{.URL}}">Download</a>
+      </div>
+    {{end}}
+  {{else}}
+    <div class="empty">
+      No installers staged on this node yet. The inviter needs to drop release binaries into their <code>downloads/</code> directory next to <code>mycelium-node</code>.
+    </div>
+  {{end}}
+
+  <h2>2. After install, you'll be auto-paired with:</h2>
+  <div class="invite-info">
+    <div><span class="key">Address:</span> {{.InviterAddr}}</div>
+    {{if .NodeID}}<div><span class="key">Node ID:</span> {{.NodeID}}</div>{{end}}
+  </div>
+
+  <h2>3. What happens next</h2>
+  <ol>
+    <li>The installer copies <code>mycelium-node</code> into your local app dir.</li>
+    <li>It auto-detects your hardware (CPU, GPU, RAM) and assigns a tier.</li>
+    <li>It joins {{.InviterName}}'s mesh by adding the address above as a peer.</li>
+    <li>A tray icon appears on your taskbar showing your mesh status.</li>
+    <li>Click the tray icon → "Open Dashboard" to see what's connected.</li>
+  </ol>
+
+  <div class="footer">
+    Mycelium &middot; <a href="https://github.com/jeranaias/mycelium">jeranaias/mycelium</a> (proprietary, free for personal use)
+  </div>
+</div>
+</body>
+</html>

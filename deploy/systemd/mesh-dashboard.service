@@ -1,0 +1,18 @@
+[Unit]
+Description=Mycelium Mesh Dashboard (live topology viewer)
+After=network.target mesh-node.service
+
+[Service]
+Type=simple
+User=exx
+Group=exx
+WorkingDirectory=/opt/mycelium/node/web
+ExecStart=/usr/bin/python3 /opt/mycelium/node/web/mesh_dashboard.py
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mesh-dashboard
+
+[Install]
+WantedBy=multi-user.target

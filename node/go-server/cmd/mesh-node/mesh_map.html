@@ -1,0 +1,326 @@
+<!--
+  Copyright (c) 2024-2026 Jesse Morgan / Thornveil LLC
+  SPDX-License-Identifier: LicenseRef-Proprietary
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mycelium Mesh Map</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0a0e14; --fg: #d7dde3; --muted: #6e7986;
+    --accent: #58a6ff; --green: #3fb950; --yellow: #d29922;
+    --red: #f85149; --self: #a371f7;
+    --card: #11161d; --border: #2a3340;
+  }
+  body.nvg {
+    --bg: #000;
+    --fg: #ff3030;
+    --muted: #8a1010;
+    --accent: #ff5050;
+    --green: #ff3030;
+    --yellow: #ff7050;
+    --red: #ff2020;
+    --self: #ff8080;
+    --card: #100000;
+    --border: #400505;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--fg); margin: 0;
+    min-height: 100vh; display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px; border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  header .controls { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+  header button {
+    padding: 6px 12px; border-radius: 5px; border: 1px solid var(--border);
+    background: var(--card); color: var(--fg); cursor: pointer; font: inherit;
+  }
+  .stage {
+    flex: 1; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stage svg { width: 100%; height: 100%; max-width: 720px; max-height: 540px; }
+  .legend {
+    position: absolute; bottom: 14px; left: 18px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px 12px; font-size: 12px;
+    color: var(--muted);
+  }
+  .legend .swatch {
+    display: inline-block; width: 10px; height: 10px;
+    border-radius: 50%; margin-right: 5px; vertical-align: middle;
+  }
+  .best-banner {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px 14px; font-size: 13px;
+  }
+  .best-banner .model { color: var(--accent); font-weight: 600; }
+  .toast-stack {
+    position: fixed; bottom: 16px; right: 16px;
+    display: flex; flex-direction: column; gap: 8px;
+    max-width: 360px; z-index: 100;
+  }
+  .toast {
+    background: var(--card); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px; padding: 10px 12px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    animation: slidein 0.2s ease;
+  }
+  .toast.warn  { border-left-color: var(--yellow); }
+  .toast.error { border-left-color: var(--red); }
+  .toast .title { font-weight: 600; margin-bottom: 4px; font-size: 13px; }
+  .toast .body  { font-size: 12px; color: var(--muted); }
+  .toast .actions { margin-top: 6px; }
+  .toast .actions a {
+    color: var(--accent); text-decoration: none;
+    font-size: 12px; padding: 4px 8px;
+    border: 1px solid var(--border); border-radius: 4px;
+    display: inline-block;
+  }
+  @keyframes slidein {
+    from { opacity: 0; transform: translateX(20px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  /* SVG node + link styles */
+  .node-circle { stroke: var(--border); stroke-width: 2; cursor: pointer; }
+  .node-circle.on  { stroke-width: 3; }
+  .node-circle.off { opacity: 0.35; stroke-dasharray: 4 3; }
+  .node-circle.fortress { fill: var(--accent); }
+  .node-circle.power    { fill: #58a6ff; }
+  .node-circle.standard { fill: var(--green); }
+  .node-circle.edge     { fill: var(--yellow); }
+  .node-circle.micro    { fill: var(--muted); }
+  .node-circle.self     { fill: var(--self); }
+  .node-label {
+    font-size: 12px; fill: var(--fg); text-anchor: middle;
+    pointer-events: none;
+  }
+  .node-tier {
+    font-size: 9px; fill: var(--muted); text-anchor: middle;
+    pointer-events: none;
+  }
+  .link {
+    stroke: var(--border); stroke-width: 1.5; opacity: 0.7;
+  }
+  .link.on  { stroke: var(--green); opacity: 0.85; }
+  .link.off { stroke: var(--red); opacity: 0.4; stroke-dasharray: 4 3; }
+  .latency {
+    font-size: 10px; fill: var(--muted); text-anchor: middle;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mycelium Mesh Map</h1>
+  <div class="controls">
+    <span id="status_badge">…</span>
+    <button id="nvg_toggle" title="Toggle NVG (red-on-black) mode">NVG</button>
+    <button id="refresh">Refresh</button>
+  </div>
+</header>
+
+<div class="stage">
+  <div class="best-banner">
+    Best AI right now: <span class="model" id="best_model">…</span>
+    <span id="best_via" style="color:var(--muted)"></span>
+  </div>
+
+  <svg id="map" viewBox="0 0 720 540" preserveAspectRatio="xMidYMid meet"></svg>
+
+  <div class="legend">
+    <span><span class="swatch" style="background:var(--self)"></span>You</span>
+    &nbsp;
+    <span><span class="swatch" style="background:var(--accent)"></span>Fortress</span>
+    &nbsp;
+    <span><span class="swatch" style="background:var(--green)"></span>Standard</span>
+    &nbsp;
+    <span><span class="swatch" style="background:var(--yellow)"></span>Edge</span>
+    &nbsp;
+    <span><span class="swatch" style="background:var(--muted)"></span>Micro / Off</span>
+  </div>
+</div>
+
+<div class="toast-stack" id="toasts"></div>
+
+<script>
+(function () {
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+
+  // NVG mode persists in localStorage so operators do not have to
+  // re-toggle every time the popup opens.
+  if (localStorage.getItem('mycelium-nvg') === '1') {
+    document.body.classList.add('nvg');
+  }
+  $('nvg_toggle').onclick = () => {
+    const on = document.body.classList.toggle('nvg');
+    localStorage.setItem('mycelium-nvg', on ? '1' : '0');
+  };
+  $('refresh').onclick = render;
+
+  function tierClass(t) {
+    if (!t) return 'micro';
+    return ('' + t).toLowerCase();
+  }
+
+  async function fetchSnapshot() {
+    try {
+      const r = await fetch('/mesh-map/api/snapshot');
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (e) { return null; }
+  }
+
+  function placeNodes(snap) {
+    // Self at center; others equally spaced on a circle around.
+    const centerX = 360, centerY = 270;
+    const radius = 180;
+    const peers = snap.nodes.filter(n => !n.self);
+    const positions = [{ x: centerX, y: centerY, n: snap.nodes.find(x => x.self) }];
+    for (let i = 0; i < peers.length; i++) {
+      const angle = (i / peers.length) * 2 * Math.PI - Math.PI / 2;
+      positions.push({
+        x: centerX + radius * Math.cos(angle),
+        y: centerY + radius * Math.sin(angle),
+        n: peers[i],
+      });
+    }
+    return positions;
+  }
+
+  function render() {
+    fetchSnapshot().then(snap => {
+      if (!snap) {
+        $('status_badge').textContent = 'unreachable';
+        return;
+      }
+      $('status_badge').textContent = snap.status.toUpperCase();
+      $('best_model').textContent = snap.best_model || '(none)';
+      $('best_via').textContent = snap.best_peer && snap.best_peer !== snap.node_id
+        ? ' via ' + snap.best_peer
+        : ' (local)';
+
+      const svg = $('map');
+      svg.innerHTML = '';
+      const positions = placeNodes(snap);
+      // Self position for link drawing.
+      const center = positions[0];
+
+      // Draw links from center to each peer.
+      for (let i = 1; i < positions.length; i++) {
+        const p = positions[i];
+        const line = document.createElementNS(svgNS, 'line');
+        line.setAttribute('x1', center.x);
+        line.setAttribute('y1', center.y);
+        line.setAttribute('x2', p.x);
+        line.setAttribute('y2', p.y);
+        line.setAttribute('class', 'link ' + (p.n.on ? 'on' : 'off'));
+        svg.appendChild(line);
+        if (p.n.on && p.n.lat_ms > 0) {
+          const lat = document.createElementNS(svgNS, 'text');
+          lat.setAttribute('x', (center.x + p.x) / 2);
+          lat.setAttribute('y', (center.y + p.y) / 2 - 6);
+          lat.setAttribute('class', 'latency');
+          lat.textContent = Math.round(p.n.lat_ms / 1000) + 's last seen';
+          svg.appendChild(lat);
+        }
+      }
+
+      // Draw nodes.
+      positions.forEach(p => {
+        const c = document.createElementNS(svgNS, 'circle');
+        c.setAttribute('cx', p.x);
+        c.setAttribute('cy', p.y);
+        c.setAttribute('r', p.n.self ? 36 : 28);
+        c.setAttribute('class',
+          'node-circle ' + (p.n.self ? 'self' : tierClass(p.n.tier)) +
+          (p.n.on ? ' on' : ' off'));
+        c.appendChild(makeTitle(p.n));
+        svg.appendChild(c);
+
+        const lbl = document.createElementNS(svgNS, 'text');
+        lbl.setAttribute('x', p.x);
+        lbl.setAttribute('y', p.y + 4);
+        lbl.setAttribute('class', 'node-label');
+        lbl.textContent = p.n.name;
+        svg.appendChild(lbl);
+
+        if (p.n.tier) {
+          const tier = document.createElementNS(svgNS, 'text');
+          tier.setAttribute('x', p.x);
+          tier.setAttribute('y', p.y + (p.n.self ? 56 : 48));
+          tier.setAttribute('class', 'node-tier');
+          tier.textContent = p.n.tier.toUpperCase();
+          svg.appendChild(tier);
+        }
+      });
+    });
+  }
+
+  function makeTitle(n) {
+    const t = document.createElementNS(svgNS, 'title');
+    t.textContent = [
+      'node: ' + n.id,
+      'name: ' + n.name,
+      'tier: ' + (n.tier || 'unknown'),
+      'model: ' + (n.model || 'unknown'),
+      'class: ' + (n.class || 'unknown'),
+      'online: ' + (n.on ? 'yes' : 'no'),
+    ].join('\n');
+    return t;
+  }
+
+  // ----- Toast notifications via SSE -----
+
+  function showToast(e) {
+    const sev = ['info','warn','error'].includes(e.severity) ? e.severity : 'info';
+    const div = document.createElement('div');
+    div.className = 'toast ' + sev;
+    let html = '<div class="title">' + escapeHTML(e.title) + '</div>'
+             + '<div class="body">' + escapeHTML(e.body) + '</div>';
+    if (e.action_label && e.action_url) {
+      html += '<div class="actions"><a href="' + encodeURI(e.action_url)
+            + '">' + escapeHTML(e.action_label) + '</a></div>';
+    }
+    div.innerHTML = html;
+    $('toasts').prepend(div);
+    setTimeout(() => { div.style.opacity = '0'; setTimeout(() => div.remove(), 300); }, 8000);
+  }
+
+  function escapeHTML(s) {
+    return ('' + s).replace(/[&<>"']/g, c => (
+      { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]
+    ));
+  }
+
+  function startEventStream() {
+    if (typeof EventSource === 'undefined') return;
+    const es = new EventSource('/dashboard/api/events');
+    es.addEventListener('friendly', ev => {
+      try { showToast(JSON.parse(ev.data)); } catch (e) { /* ignore */ }
+    });
+    es.onerror = () => {
+      // Reconnect after a short delay so a node restart does not
+      // leave the operator stranded with stale UI.
+      es.close();
+      setTimeout(startEventStream, 5000);
+    };
+  }
+
+  render();
+  setInterval(render, 5000);
+  startEventStream();
+})();
+</script>
+</body>
+</html>

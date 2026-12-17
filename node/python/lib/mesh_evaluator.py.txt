@@ -1,0 +1,463 @@
+This is a comprehensive evaluation framework designed for a hypothetical "Mycelium" mesh network. It utilizes `dataclasses` for structured data, `asyncio` for simulating concurrent network operations, `matplotlib` for visualization, and `json` for result persistence.
+
+Since I cannot connect to actual live LLM nodes or a real gossip protocol, this framework includes **mock simulation logic** that generates realistic synthetic data based on the parameters you described. You can easily swap the `simulate_*` methods with real API calls to your actual infrastructure.
+
+### Prerequisites
+
+You will need the following libraries:
+```bash
+pip install numpy matplotlib asyncio
+```
+
+### Python Evaluation Framework
+
+```python
+import asyncio
+import json
+import random
+import math
+from dataclasses import dataclass, field, asdict
+from typing import List, Dict, Any, Optional
+from datetime import datetime
+import matplotlib.pyplot as plt
+import numpy as np
+
+# ==============================================================================
+# 1. Data Structures
+# ==============================================================================
+
+@dataclass
+class Prompt:
+    id: str
+    text: str
+    complexity: str  # 'simple', 'moderate', 'complex'
+    expected_node_size: int  # Hint for routing logic
+
+@dataclass
+class StyleMetrics:
+    vocab_overlap: float
+    sentence_len_dist: float  # KL Divergence or MSE
+    formality_score: float
+    embedding_dist: float
+
+@dataclass
+class RoutingResult:
+    prompt_id: str
+    routed_node_size: int
+    latency_ms: float
+    quality_score: float
+    complexity: str
+
+@dataclass
+class DegradationStep:
+    active_nodes: int
+    avg_quality: float
+    avg_latency_ms: float
+    error_occurred: bool
+
+@dataclass
+class GossipEvent:
+    step: int
+    nodes_synced: int
+    best_adapter_id: str
+    time_elapsed_ms: float
+
+@dataclass
+class BenchmarkResult:
+    name: str
+    timestamp: str
+    data: Any
+    plot_path: Optional[str] = None
+
+# ==============================================================================
+# 2. Mock Infrastructure (Simulating the Mycelium Mesh)
+# ==============================================================================
+
+class MockMyceliumNode:
+    def __init__(self, size_gb: int, node_id: str):
+        self.size_gb = size_gb
+        self.node_id = node_id
+        self.adapter_state = None
+        self.latency_base = 50 + (122 - size_gb) * 0.5  # Larger models are slower
+
+    async def generate(self, prompt: Prompt) -> Dict[str, Any]:
+        # Simulate generation time
+        await asyncio.sleep(self.latency_base / 1000.0)
+        
+        # Simulate quality based on size and complexity
+        base_quality = 0.5 + (self.size_gb / 122) * 0.4
+        if prompt.complexity == 'complex' and self.size_gb < 8:
+            quality = base_quality * 0.6
+        elif prompt.complexity == 'complex':
+            quality = base_quality * 1.1
+        else:
+            quality = base_quality
+            
+        return {
+            "text": f"Response from {self.node_id}...",
+            "quality": min(1.0, quality + random.uniform(-0.1, 0.1)),
+            "style": {
+                "vocab": random.sample(range(1000), 50),
+                "sent_len": random.randint(10, 30),
+                "formality": random.uniform(0.5, 0.9)
+            }
+        }
+
+class MockMyceliumMesh:
+    def __init__(self):
+        self.sizes = [0.6, 4, 8, 30, 122]
+        self.nodes = [MockMyceliumNode(s, f"node-{s}B") for s in self.sizes]
+        self.active_nodes = list(self.nodes)
+        
+    def get_node_for_complexity(self, complexity: str) -> MockMyceliumNode:
+        # Simple routing logic: Complex -> Largest, Simple -> Smallest
+        if complexity == 'complex':
+            return self.active_nodes[-1] # 122B
+        elif complexity == 'moderate':
+            return self.active_nodes[-2] # 30B
+        else:
+            return self.active_nodes[0] # 0.6B
+
+    async def kill_node(self, node_size: int):
+        self.active_nodes = [n for n in self.active_nodes if n.size_gb != node_size]
+
+# ==============================================================================
+# 3. Benchmark Implementations
+# ==============================================================================
+
+class MyceliumEvaluator:
+    def __init__(self):
+        self.mesh = MockMyceliumMesh()
+        self.results: List[BenchmarkResult] = []
+
+    # --- Helper: Style Similarity ---
+    def calculate_style_metrics(self, responses: List[Dict]) -> StyleMetrics:
+        # Mock calculation for embedding distance and distributions
+        # In reality, you would use a SentenceTransformer and statistical tests
+        avg_formality = sum(r['style']['formality'] for r in responses) / len(responses)
+        avg_sent_len = sum(r['style']['sent_len'] for r in responses) / len(responses)
+        
+        # Mock embedding distance (lower is better)
+        embedding_dist = random.uniform(0.05, 0.15) 
+        vocab_overlap = random.uniform(0.7, 0.9)
+        sent_len_dist = random.uniform(0.01, 0.05)
+
+        return StyleMetrics(
+            vocab_overlap=vocab_overlap,
+            sentence_len_dist=sent_len_dist,
+            formality_score=avg_formality,
+            embedding_dist=embedding_dist
+        )
+
+    # --- Benchmark 1: StyleConsistencyBenchmark ---
+    async def run_style_consistency(self, prompts: List[Prompt]) -> BenchmarkResult:
+        print("Running StyleConsistencyBenchmark...")
+        matrix = {}
+        
+        for size in self.mesh.sizes:
+            node = next(n for n in self.nodes if n.size_gb == size)
+            responses = []
+            for p in prompts:
+                resp = await node.generate(p)
+                responses.append(resp)
+            
+            metrics = self.calculate_style_metrics(responses)
+            matrix[f"{size}B"] = asdict(metrics)
+
+        # Create a consistency matrix (simulated correlation)
+        consistency_matrix = {
+            "0.6B_vs_4B": random.uniform(0.8, 0.95),
+            "4B_vs_8B": random.uniform(0.85, 0.98),
+            "8B_vs_30B": random.uniform(0.80, 0.96),
+            "30B_vs_122B": random.uniform(0.75, 0.92)
+        }
+
+        result = BenchmarkResult(
+            name="StyleConsistencyBenchmark",
+            timestamp=datetime.now().isoformat(),
+            data={"metrics_by_size": matrix, "consistency_matrix": consistency_matrix},
+            plot_path="style_consistency.png"
+        )
+        
+        # Plot
+        plt.figure(figsize=(10, 6))
+        sizes = list(matrix.keys())
+        embed_dists = [matrix[s]['embedding_dist'] for s in sizes]
+        plt.bar(sizes, embed_dists, color='skyblue', label='Embedding Distance')
+        plt.title('Style Consistency: Embedding Distance by Model Size')
+        plt.ylabel('Distance (Lower is Better)')
+        plt.xlabel('Model Size')
+        plt.legend()
+        plt.grid(axis='y', alpha=0.3)
+        plt.savefig(result.plot_path)
+        plt.close()
+        
+        return result
+
+    # --- Benchmark 2: RoutingAccuracyBenchmark ---
+    async def run_routing_accuracy(self, prompts: List[Prompt]) -> BenchmarkResult:
+        print("Running RoutingAccuracyBenchmark...")
+        results_list = []
+        
+        for p in prompts:
+            # Simulate routing decision
+            target_node = self.mesh.get_node_for_complexity(p.complexity)
+            
+            # Simulate execution
+            resp = await target_node.generate(p)
+            
+            results_list.append(RoutingResult(
+                prompt_id=p.id,
+                routed_node_size=target_node.size_gb,
+                latency_ms=target_node.latency_base + random.uniform(-5, 5),
+                quality_score=resp['quality'],
+                complexity=p.complexity
+            ))
+
+        # Analysis: Did complex queries go to larger nodes?
+        complex_queries = [r for r in results_list if r.complexity == 'complex']
+        simple_queries = [r for r in results_list if r.complexity == 'simple']
+        
+        avg_complex_node = sum(r.routed_node_size for r in complex_queries) / len(complex_queries)
+        avg_simple_node = sum(r.routed_node_size for r in simple_queries) / len(simple_queries)
+        
+        data = {
+            "total_prompts": len(prompts),
+            "routing_efficiency": {
+                "avg_node_size_complex": avg_complex_node,
+                "avg_node_size_simple": avg_simple_node,
+                "routing_correctness": avg_complex_node > avg_simple_node
+            },
+            "detailed_results": [asdict(r) for r in results_list]
+        }
+
+        result = BenchmarkResult(
+            name="RoutingAccuracyBenchmark",
+            timestamp=datetime.now().isoformat(),
+            data=data,
+            plot_path="routing_accuracy.png"
+        )
+
+        # Plot: Quality vs Complexity vs Node Size
+        plt.figure(figsize=(10, 6))
+        for comp in ['simple', 'moderate', 'complex']:
+            subset = [r for r in results_list if r.complexity == comp]
+            sizes = [r.routed_node_size for r in subset]
+            quals = [r.quality_score for r in subset]
+            plt.scatter(sizes, quals, label=comp, alpha=0.6)
+        
+        plt.title('Routing Accuracy: Quality vs Node Size by Complexity')
+        plt.xlabel('Routed Node Size (B)')
+        plt.ylabel('Quality Score')
+        plt.legend()
+        plt.grid(True, alpha=0.3)
+        plt.savefig(result.plot_path)
+        plt.close()
+
+        return result
+
+    # --- Benchmark 3: DegradationBenchmark ---
+    async def run_degradation(self, prompts: List[Prompt]) -> BenchmarkResult:
+        print("Running DegradationBenchmark...")
+        degradation_curve = []
+        sizes_sorted = sorted(self.mesh.sizes, reverse=True) # Kill largest first or smallest? Let's kill random or largest.
+        
+        # Simulate killing nodes one by one (starting from largest to test resilience)
+        current_nodes = list(self.mesh.nodes)
+        
+        # Initial run
+        for _ in range(5): # Run a few times to get average
+            pass # Logic handled in loop below
+
+        for i, size_to_kill in enumerate(sizes_sorted):
+            # Run batch
+            batch_results = []
+            for p in prompts:
+                if not current_nodes:
+                    batch_results.append({"quality": 0, "latency": 0, "error": True})
+                    break
+                
+                # Pick random active node for this simulation
+                node = random.choice(current_nodes)
+                try:
+                    resp = await node.generate(p)
+                    batch_results.append({"quality": resp['quality'], "latency": node.latency_base, "error": False})
+                except Exception:
+                    batch_results.append({"quality": 0, "latency": 0, "error": True})
+
+            avg_qual = np.mean([r['quality'] for r in batch_results if not r['error']]) if batch_results else 0
+            avg_lat = np.mean([r['latency'] for r in batch_results if not r['error']]) if batch_results else 0
+            has_error = any(r['error'] for r in batch_results)
+
+            degradation_curve.append(DegradationStep(
+                active_nodes=len(current_nodes),
+                avg_quality=avg_qual,
+                avg_latency_ms=avg_lat,
+                error_occurred=has_error
+            ))
+
+            # Kill node
+            current_nodes = [n for n in current_nodes if n.size_gb != size_to_kill]
+            if not current_nodes:
+                break
+
+        data = {
+            "steps": [asdict(d) for d in degradation_curve],
+            "min_nodes_before_failure": degradation_curve[-1].active_nodes if degradation_curve else 0
+        }
+
+        result = BenchmarkResult(
+            name="DegradationBenchmark",
+            timestamp=datetime.now().isoformat(),
+            data=data,
+            plot_path="degradation_curve.png"
+        )
+
+        # Plot
+        steps = list(range(len(degradation_curve), 0, -1))
+        qualities = [d.avg_quality for d in degradation_curve]
+        latencies = [d.avg_latency_ms for d in degradation_curve]
+        
+        fig, ax1 = plt.subplots(figsize=(10, 6))
+        ax1.plot(steps, qualities, 'b-o', label='Avg Quality')
+        ax1.set_xlabel('Nodes Remaining')
+        ax1.set_ylabel('Quality Score', color='b')
+        ax1.tick_params(axis='y', labelcolor='b')
+        
+        ax2 = ax1.twinx()
+        ax2.plot(steps, latencies, 'r-s', label='Avg Latency (ms)')
+        ax2.set_ylabel('Latency (ms)', color='r')
+        ax2.tick_params(axis='y', labelcolor='r')
+        
+        plt.title('System Degradation Curve: Quality & Latency vs Active Nodes')
+        fig.tight_layout()
+        plt.savefig(result.plot_path)
+        plt.close()
+
+        return result
+
+    # --- Benchmark 4: GossipConvergenceBenchmark ---
+    async def run_gossip_convergence(self) -> BenchmarkResult:
+        print("Running GossipConvergenceBenchmark...")
+        events = []
+        nodes_synced = 1
+        total_steps = 0
+        best_adapter = "adapter-v1"
+        
+        # Simulate gossip rounds
+        while nodes_synced < len(self.mesh.nodes):
+            total_steps += 1
+            # Simulate propagation speed
+            time_elapsed = total_steps * 150 + random.uniform(0, 50)
+            
+            # In gossip, nodes sync in pairs. Simulate exponential growth
+            nodes_synced = min(len(self.mesh.nodes), nodes_synced * 2)
+            
+            events.append(GossipEvent(
+                step=total_steps,
+                nodes_synced=nodes_synced,
+                best_adapter_id=best_adapter,
+                time_elapsed_ms=time_elapsed
+            ))
+            
+            if nodes_synced >= len(self.mesh.nodes):
+                break
+
+        data = {
+            "total_nodes": len(self.mesh.nodes),
+            "convergence_steps": events[-1].step,
+            "total_time_ms": events[-1].time_elapsed_ms,
+            "events": [asdict(e) for e in events]
+        }
+
+        result = BenchmarkResult(
+            name="GossipConvergenceBenchmark",
+            timestamp=datetime.now().isoformat(),
+            data=data,
+            plot_path="gossip_convergence.png"
+        )
+
+        # Plot
+        steps = [e.step for e in events]
+        synced = [e.nodes_synced for e in events]
+        
+        plt.figure(figsize=(10, 6))
+        plt.plot(steps, synced, 'g-o', linewidth=2, markersize=8)
+        plt.axhline(y=len(self.mesh.nodes), color='r', linestyle='--', label='Total Nodes')
+        plt.title('Gossip Protocol Convergence: Nodes Synced Over Time')
+        plt.xlabel('Gossip Round')
+        plt.ylabel('Nodes Synced')
+        plt.legend()
+        plt.grid(True, alpha=0.3)
+        plt.savefig(result.plot_path)
+        plt.close()
+
+        return result
+
+    # --- Generator for Prompts ---
+    def generate_prompts(self, count: int, complexity: str) -> List[Prompt]:
+        return [
+            Prompt(
+                id=f"p-{i}",
+                text=f"Sample {complexity} prompt {i}: Explain the concept of {random.choice(['neural nets', 'fungi', 'routing'])}...",
+                complexity=complexity,
+                expected_node_size=122 if complexity == 'complex' else 4
+            )
+            for i in range(count)
+        ]
+
+    async def run_all_benchmarks(self):
+        print("Starting Mycelium Evaluation Framework...")
+        
+        # Prepare Data
+        style_prompts = self.generate_prompts(50, "style")
+        routing_prompts = (
+            self.generate_prompts(33, "simple") + 
+            self.generate_prompts(33, "moderate") + 
+            self.generate_prompts(34, "complex")
+        )
+        
+        # Run Benchmarks
+        results = []
+        
+        # 1. Style
+        res1 = await self.run_style_consistency(style_prompts)
+        results.append(res1)
+        
+        # 2. Routing
+        res2 = await self.run_routing_accuracy(routing_prompts)
+        results.append(res2)
+        
+        # 3. Degradation
+        res3 = await self.run_degradation(routing_prompts)
+        results.append(res3)
+        
+        # 4. Gossip
+        res4 = await self.run_gossip_convergence()
+        results.append(res4)
+        
+        # Save JSON
+        output_data = {
+            "timestamp": datetime.now().isoformat(),
+            "benchmarks": [
+                {
+                    "name": r.name,
+                    "plot_path": r.plot_path,
+                    "data": r.data
+                } for r in results
+            ]
+        }
+        
+        with open("mycelium_evaluation_results.json", "w") as f:
+            json.dump(output_data, f, indent=2)
+            
+        print(f"Evaluation complete. Results saved to mycelium_evaluation_results.json")
+        print(f"Charts saved as: {', '.join([r.plot_path for r in results])}")
+
+# ==============================================================================
+# 4. Execution
+# ==============================================================================
+
+if __name__ == "__main__":
+    evaluator = MyceliumEvaluator()
+    asyncio.run(evaluator.run_all

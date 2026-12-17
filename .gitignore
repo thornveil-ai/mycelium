@@ -1,0 +1,80 @@
+# Binaries
+*.exe
+*.dll
+*.so
+*.dylib
+rigrun-server
+
+# Go
+/node/go-server/vendor/
+/node/go-server/tmp/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.eggs/
+dist/
+build/
+*.so
+.venv/
+venv/
+
+# Models (large files)
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+models/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Environment
+.env
+.env.*
+
+# Test artifacts
+/tmp/
+*.coverage
+htmlcov/
+
+# Secrets & credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+credentials.json
+service-account*.json
+secrets/
+.secrets/
+
+# Data
+*.db
+*.sqlite
+*.sqlite3
+data/
+
+# Node modules (if any)
+node_modules/
+
+# Coverage
+coverage/
+*.coverprofile

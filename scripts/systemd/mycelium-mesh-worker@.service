@@ -1,0 +1,34 @@
+[Unit]
+Description=Mycelium MoE Expert Worker (shard %i)
+After=network-online.target
+Wants=network-online.target
+PartOf=mycelium-mesh-coordinator.service
+
+[Service]
+Type=simple
+User=mycelium
+Group=mycelium
+WorkingDirectory=/opt/mycelium
+EnvironmentFile=/etc/mycelium/worker-%i.env
+ExecStart=/opt/mycelium/node/python/bin/expert_worker.py \
+    --model-path ${MODEL_PATH} \
+    --node-id ${NODE_ID} \
+    --port ${PORT} \
+    --device ${DEVICE} \
+    --vram-fraction ${VRAM_FRACTION} \
+    --shard-layers ${SHARD_LAYERS} \
+    --fast
+Restart=on-failure
+RestartSec=15
+
+# Hardening (matches the existing STIG-lite profile).
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true
+ReadWritePaths=/var/lib/mycelium /var/log/mycelium
+
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

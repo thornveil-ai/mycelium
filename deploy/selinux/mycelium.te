@@ -1,0 +1,82 @@
+## Copyright (c) 2024-2026 Jesse Morgan / Thornveil LLC. All rights reserved.
+## SPDX-License-Identifier: LicenseRef-Proprietary
+##
+## SELinux policy module for the Mycelium mesh node on RHEL 8/9.
+##
+## Build: make -f /usr/share/selinux/devel/Makefile mycelium.pp
+## Install: semodule -i mycelium.pp
+## Apply contexts:
+##   semanage fcontext -a -t mycelium_exec_t '/usr/local/bin/mycelium-node'
+##   semanage fcontext -a -t mycelium_etc_t '/etc/mycelium(/.*)?'
+##   semanage fcontext -a -t mycelium_var_lib_t '/var/lib/mycelium(/.*)?'
+##   semanage fcontext -a -t mycelium_log_t '/var/log/mycelium(/.*)?'
+##   restorecon -Rv /usr/local/bin/mycelium-node /etc/mycelium /var/lib/mycelium /var/log/mycelium
+
+policy_module(mycelium, 1.0.0)
+
+########################################
+# Type declarations
+########################################
+
+type mycelium_t;
+type mycelium_exec_t;
+init_daemon_domain(mycelium_t, mycelium_exec_t)
+
+type mycelium_etc_t;
+files_config_file(mycelium_etc_t)
+
+type mycelium_var_lib_t;
+files_type(mycelium_var_lib_t)
+
+type mycelium_log_t;
+logging_log_file(mycelium_log_t)
+
+type mycelium_port_t;
+corenet_port(mycelium_port_t)
+
+########################################
+# mycelium_t process domain rules
+########################################
+
+# Read its own config dir.
+allow mycelium_t mycelium_etc_t:dir { search read open getattr };
+allow mycelium_t mycelium_etc_t:file { read open getattr };
+
+# Read+write its state dir (TLS cert generation, audit chain markers).
+allow mycelium_t mycelium_var_lib_t:dir { search read write add_name remove_name open getattr };
+allow mycelium_t mycelium_var_lib_t:file { read write open create unlink getattr setattr };
+
+# Append to its log file.
+allow mycelium_t mycelium_log_t:dir { search read add_name open };
+allow mycelium_t mycelium_log_t:file { append create open getattr };
+logging_log_filetrans(mycelium_t, mycelium_log_t, file)
+
+# Bind to mesh port (default 8092 / 8443 for TLS).
+allow mycelium_t mycelium_port_t:tcp_socket { name_bind name_connect };
+corenet_tcp_bind_generic_node(mycelium_t)
+corenet_tcp_sendrecv_generic_if(mycelium_t)
+corenet_tcp_sendrecv_generic_node(mycelium_t)
+
+# Connect to local backend (LM Studio / vLLM / llama-server on localhost).
+corenet_tcp_connect_http_port(mycelium_t)
+corenet_tcp_connect_generic_port(mycelium_t)
+
+# Hardware detection: read /proc, run nvidia-smi via shell-out.
+kernel_read_system_state(mycelium_t)
+kernel_read_kernel_sysctls(mycelium_t)
+
+# DNS resolution for peer hostnames (still useful in connected mode).
+sysnet_dns_name_resolve(mycelium_t)
+
+# Network capabilities.
+allow mycelium_t self:capability { net_bind_service };
+allow mycelium_t self:tcp_socket { create connect listen accept bind getopt setopt read write shutdown };
+allow mycelium_t self:udp_socket { create bind getopt setopt read write };
+
+# Audit logging via journald.
+logging_send_syslog_msg(mycelium_t)
+
+# Deny everything else by default. SELinux's targeted policy already
+# does this; explicit dontaudit suppresses noise from things we want
+# to silently block.
+dontaudit mycelium_t self:capability { sys_admin sys_module };

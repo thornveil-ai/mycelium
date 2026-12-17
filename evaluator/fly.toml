@@ -1,0 +1,43 @@
+# Fly.io deployment for the Mycelium evaluator showcase.
+#
+# Persistent public HTTPS link for peers: https://<app>.fly.dev
+# Capability-only demo (synthetic worker state, real interactivity) — exposes
+# WHAT the mesh does, never the method. Trade-secret-safe to share openly.
+#
+# Deploy:
+#   cd D:\projects\mycelium\evaluator
+#   flyctl auth login            # one-time, run via `! flyctl auth login`
+#   flyctl launch --copy-config --no-deploy   # creates the app from this file
+#   flyctl deploy
+#
+# Copyright (c) 2024-2026 Jesse Morgan / Thornveil LLC
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+app = "mycelium-evaluator"
+primary_region = "iad"   # us-east; change to "sjc", "lhr", etc. as desired
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 8094
+  force_https = true
+  auto_stop_machines = "suspend"   # idle-suspend to stay in free-tier budget
+  auto_start_machines = true
+  min_machines_running = 0          # spins up on first request (~1-2s cold start)
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 80
+    hard_limit = 120
+
+[[http_service.checks]]
+  interval = "15s"
+  timeout = "3s"
+  grace_period = "5s"
+  method = "GET"
+  path = "/healthz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"   # the shim is tiny; 256 MB is plenty

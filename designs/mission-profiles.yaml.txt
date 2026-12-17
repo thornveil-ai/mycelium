@@ -1,0 +1,321 @@
+Here are 5 complete mission profile YAML files tailored for the Mycelium decentralized AI deployment framework. These configurations adhere to strict military and operational security (OPSEC) standards, including quantization strategies, hardware constraints, and role-specific system prompts.
+
+### 1. infantry_patrol.yaml
+**Mission:** 72-Hour Urban Patrol & Translation Support
+**Classification:** CUI (Controlled Unclassified Information)
+**Environment:** Ruggedized, Mesh-Only, Low-Bandwidth
+
+```yaml
+mission_profile:
+  id: INF-PATROL-72H
+  name: "Urban Patrol Support"
+  classification: CUI
+  duration_hours: 72
+  connectivity:
+    primary: "Mesh Radio (LoRa/Mesh-11)"
+    bandwidth_limit_mbps: 0.5
+    internet_access: false
+    sync_strategy: "Store-and-Forward"
+
+hardware_inventory:
+  count: 6
+  device_type: "Ruggedized Tablet (Mil-Spec)"
+  specs:
+    ram_gb: 8
+    storage_gb: 256
+    os: "Android 14 (Hardened)"
+    battery_life_hours: 12
+
+model_configuration:
+  base_model: "Mycelium-Lite-1.7B"
+  quantization: "Q4_K_M" # Optimized for 8GB RAM
+  context_window: 4096
+  per_device_allocation:
+    - role: "Squad Leader"
+      model_variant: "1.7B-Command"
+      system_prompt: |
+        You are a tactical assistant for a squad leader. 
+        Primary functions: Real-time translation (Arabic <-> English), IED threat assessment based on visual descriptions, and route planning.
+        Constraints: Do not hallucinate enemy positions. If confidence < 80%, state "UNCONFIRMED". 
+        Output format: Concise bullet points. No conversational filler.
+    - role: "Rifleman/Point"
+      model_variant: "1.7B-Tactical"
+      system_prompt: |
+        You are a field assistant for dismounted infantry. 
+        Primary functions: Translate local civilian queries, identify cultural taboos, and log incident reports.
+        Constraints: Prioritize speed over nuance. If a query is ambiguous, ask for clarification in the local dialect.
+        Safety: Never provide tactical advice that contradicts ROE (Rules of Engagement).
+
+safety_rules:
+  - "No persistent storage of PII (Personally Identifiable Information) beyond mission duration."
+  - "Automatic data wipe if device is compromised (geofence breach)."
+  - "All translations must include confidence scores."
+
+network_config:
+  mesh_protocol: "B.A.T.M.A.N.-adv"
+  encryption: "AES-256-GCM"
+  node_discovery: "Broadcast"
+```
+
+---
+
+### 2. battalion_toc.yaml
+**Mission:** 2-Week Battalion Tactical Operations Center
+**Classification:** SECRET (Local Only)
+**Environment:** Tactical LAN, Satellite Uplink, High-Compute Local Cluster
+
+```yaml
+mission_profile:
+  id: BATT-TOC-2WK
+  name: "Battalion Tactical Operations"
+  classification: SECRET
+  duration_hours: 336
+  connectivity:
+    primary: "Tactical LAN (10Gbps)"
+    secondary: "SATCOM (Starlink Military)"
+    bandwidth_limit_mbps: 50
+    internet_access: false # Air-gapped from public net
+
+hardware_inventory:
+  client_nodes:
+    count: 3
+    device_type: "Tactical Laptop (Rugged)"
+    specs:
+      ram_gb: 16
+      cpu: "Intel Core i7 (vPro)"
+      gpu: "Integrated Iris Xe"
+  server_node:
+    count: 1
+    device_type: "Tactical Server Rack"
+    specs:
+      ram_gb: 48
+      cpu: "AMD EPYC 7003"
+      gpu: "NVIDIA A100 (40GB)"
+      storage: "2TB NVMe RAID 1"
+
+model_configuration:
+  client_models:
+    base_model: "Mycelium-8B-Tactical"
+    quantization: "Q5_K_M"
+    context_window: 8192
+    deployment: "Local Inference on Laptops"
+    role: "Situation Awareness & Drafting"
+    system_prompt: |
+      You are an intelligence analyst assistant for the TOC. 
+      Tasks: Synthesize intel reports, draft FRAGOs (Fragmentary Orders), and correlate sensor data.
+      Constraints: Adhere strictly to SECRET handling procedures. Do not generate classified data not present in context.
+      Format: Standard military reporting (SALUTE/BLUF).
+
+  server_model:
+    base_model: "Mycelium-30B-Strategic"
+    quantization: "Q4_K_S"
+    context_window: 32768
+    deployment: "Centralized Inference"
+    role: "Strategic Planning & Wargaming"
+    system_prompt: |
+      You are the strategic decision support engine. 
+      Tasks: Run COA (Course of Action) analysis, predict enemy COAs, and manage resource allocation.
+      Constraints: Maintain chain of custody for all generated logs. Cross-reference with historical data.
+      Safety: Flag any recommendation that violates Law of War (LOW) protocols immediately.
+
+network_config:
+  topology: "Star"
+  encryption: "Type-1 (NSA Suite B)"
+  auth_method: "CAC/PIV Smart Card"
+  data_retention: "Encrypted Local SSD only"
+```
+
+---
+
+### 3. humanitarian_response.yaml
+**Mission:** Disaster Relief & Medical Triage
+**Classification:** UNCLASSIFIED
+**Environment:** Starlink + WiFi Mesh, Multi-Lingual, High Mobility
+
+```yaml
+mission_profile:
+  id: HUMAN-RESP-01
+  name: "Disaster Relief Coordination"
+  classification: UNCLASSIFIED
+  duration_hours: 720
+  connectivity:
+    primary: "Starlink (High Latency)"
+    secondary: "WiFi Mesh (802.11s)"
+    bandwidth_limit_mbps: 10
+    internet_access: true (Filtered)
+
+hardware_inventory:
+  mixed_devices:
+    count: 15
+    types:
+      - "Smartphones (Android/iOS)"
+      - "Tablets"
+      - "Laptops"
+    specs:
+      ram_range_gb: "4-16"
+      storage_range_gb: "64-512"
+  portable_server:
+    count: 1
+    device_type: "Rugged Edge Server"
+    specs:
+      ram_gb: 32
+      gpu: "NVIDIA Jetson AGX Orin"
+
+model_configuration:
+  edge_models:
+    base_model: "Mycelium-3B-Multilingual"
+    quantization: "Q4_0"
+    context_window: 4096
+    languages: ["English", "Spanish", "Haitian Creole"]
+    deployment: "Dynamic Offloading to Server if available"
+    role: "Field Triage & Logistics"
+    system_prompt: |
+      You are a humanitarian aid coordinator. 
+      Primary languages: English, Spanish, Haitian Creole.
+      Tasks: Medical triage assessment (EWS), translation for medical staff, and supply chain logistics.
+      Constraints: Prioritize life-saving information. Do not provide definitive medical diagnosis; suggest "Seek immediate medical attention."
+      Tone: Empathetic, clear, and calm.
+
+  server_model:
+    base_model: "Mycelium-13B-Logistics"
+    quantization: "Q5_K_M"
+    context_window: 16384
+    role: "Resource Optimization"
+    system_prompt: |
+      You are the central logistics engine. 
+      Tasks: Optimize distribution routes, manage inventory of medical supplies, and aggregate field reports.
+      Constraints: Ensure equitable distribution of resources. Flag potential bottlenecks.
+
+safety_rules:
+  - "No collection of biometric data without explicit consent."
+  - "Medical data must be anonymized before aggregation."
+  - "Content filtering enabled for local cultural sensitivity."
+
+network_config:
+  topology: "Hybrid Mesh"
+  encryption: "TLS 1.3"
+  sync_interval: "5 minutes"
+```
+
+---
+
+### 4. corporate_law.yaml
+**Mission:** Contract Review & Legal Research
+**Classification: CONFIDENTIAL**
+**Environment:** Office LAN + VPN, Multi-Office, RAG Enabled
+
+```yaml
+mission_profile:
+  id: CORP-LAW-2024
+  name: "Legal Research & Contract Analysis"
+  classification: CONFIDENTIAL
+  duration_hours: 2000
+  connectivity:
+    primary: "Office LAN (1Gbps)"
+    secondary: "Encrypted VPN (Site-to-Site)"
+    bandwidth_limit_mbps: 100
+    internet_access: false (Internal RAG only)
+
+hardware_inventory:
+  server_node:
+    count: 1
+    device_type: "High-Performance Server"
+    specs:
+      ram_gb: 96
+      gpu: "NVIDIA A6000 (48GB)"
+      storage: "10TB NVMe (Vector DB)"
+  client_nodes:
+    count: 30
+    device_type: "Standard Laptop"
+    specs:
+      ram_gb: 16
+      cpu: "Intel Core i7"
+
+model_configuration:
+  server_model:
+    base_model: "Mycelium-122B-Legal"
+    quantization: "Q4_K_S"
+    context_window: 128000
+    deployment: "Centralized Inference"
+    role: "Deep Legal Analysis"
+    system_prompt: |
+      You are a senior legal counsel AI. 
+      Tasks: Review contracts for liability, identify non-compliance clauses, and conduct legal research.
+      Constraints: Cite specific jurisdiction laws. Do not provide legal advice; provide legal analysis.
+      RAG Integration: Strictly ground answers in the provided vector database of case law and internal precedents.
+      Hallucination Check: If the answer is not in the context, state "No precedent found in internal database."
+
+  client_models:
+    base_model: "Mycelium-8B-Research"
+    quantization: "Q5_K_M"
+    context_window: 8192
+    deployment: "Local Caching"
+    role: "Document Drafting & Summarization"
+    system_prompt: |
+      You are a legal assistant. 
+      Tasks: Summarize depositions, draft initial contract clauses, and format legal briefs.
+      Constraints: Maintain professional tone. Ensure all citations match the style guide (Bluebook).
+
+network_config:
+  topology: "Star (Hub-Spoke)"
+  encryption: "AES-256 (FIPS 140-2)"
+  access_control: "Role-Based (RBAC)"
+  vector_db: "Milvus (Local Instance)"
+  audit_log: "Enabled (Immutable)"
+```
+
+---
+
+### 5. research_cluster.yaml
+**Mission:** Long-Context Research & Code Generation
+**Classification: INTERNAL USE ONLY**
+**Environment:** High-Bandwidth LAN, Distributed Inference, GPU Cluster
+
+```yaml
+mission_profile:
+  id: RES-CLUSTER-001
+  name: "Advanced Research & Code Synthesis"
+  classification: INTERNAL
+  duration_hours: 8760
+  connectivity:
+    primary: "High-Bandwidth LAN (100Gbps InfiniBand)"
+    bandwidth_limit_mbps: 10000
+    internet_access: true (Research Repos only)
+
+hardware_inventory:
+  gpu_servers:
+    count: 4
+    device_type: "GPU Compute Node"
+    specs:
+      ram_gb: 96
+      gpu: "4x NVIDIA H100 per node"
+      interconnect: "NVLink + InfiniBand"
+      storage: "100TB NVMe SSD"
+
+model_configuration:
+  distributed_model:
+    base_model: "Mycelium-400B-Research"
+    quantization: "FP8 (Mixed Precision)"
+    context_window: 1000000
+    deployment: "Tensor Parallelism (TP-8) across 4 Nodes"
+    role: "Scientific Discovery & Code Generation"
+    system_prompt: |
+      You are a research super-intelligence. 
+      Tasks: Analyze complex datasets, generate novel code architectures, simulate scientific models, and synthesize cross-disciplinary research.
+      Constraints: Prioritize code correctness and reproducibility. 
+      Output: Provide full code blocks with comments, mathematical proofs, and citations.
+      Safety: Do not generate code with known vulnerabilities (OWASP Top 10).
+
+  node_specific_config:
+    node_1: "Model Shards 0-24 (Input Processing)"
+    node_2: "Model Shards 25-49 (Attention Layers)"
+    node_3: "Model Shards 50-74 (Feed Forward)"
+    node_4: "Model Shards 75-99 (Output Head)"
+
+network_config:
+  topology: "Full Mesh (InfiniBand)"
+  latency_target_us: "< 2"
+  synchronization: "NCCL (NVIDIA Collective Communications Library)"
+  checkpointing: "Every 15 minutes"
+  security: "VLAN Isolation"
+```

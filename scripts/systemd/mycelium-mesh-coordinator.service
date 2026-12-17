@@ -1,0 +1,28 @@
+[Unit]
+Description=Mycelium MoE Coordinator (OpenAI-compat API for the distributed mesh)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mycelium
+Group=mycelium
+WorkingDirectory=/opt/mycelium
+EnvironmentFile=-/etc/mycelium/coordinator.env
+ExecStart=/usr/local/bin/mycelium-ai start
+ExecStop=/usr/local/bin/mycelium-ai stop
+Restart=on-failure
+RestartSec=15
+
+# Hardening (matches the existing STIG-lite profile in node/go-server/scripts).
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true
+ReadWritePaths=/var/lib/mycelium /var/log/mycelium
+
+# Tactical nodes operate under power constraints; let the user override.
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,387 @@
+```yaml
+# mycelium_safety_rules.yaml
+# Version: 1.0.0
+# Description: Comprehensive safety policy for Mycelium Mesh Nodes.
+# DSL: DENY (Hard Block), ALLOW (Permit), REQUIRE (Mandatory Check), AUDIT (Log & Alert)
+# Scope: Query Routing, Adapter Gossip, Model Distribution, Proof-of-Inference, Data Boundaries, Rate Limiting, Classification.
+
+# ==============================================================================
+# SECTION 1: QUERY CLASSIFICATION & ENFORCEMENT (Pre-Routing)
+# ==============================================================================
+# Rules 1-10: Ensure every query is classified before any network action occurs.
+
+rule_001:
+  id: "CLASS-ENFORCE-001"
+  trigger: "on_query_ingress"
+  action: "REQUIRE"
+  condition: "query.classification_status == 'PENDING'"
+  consequence: "block_routing | trigger_classifier"
+  comment: "Mandatory: No query proceeds without an initial classification tag."
+
+rule_002:
+  id: "CLASS-ENFORCE-002"
+  trigger: "on_query_ingress"
+  action: "DENY"
+  condition: "query.classification_status == 'FAILED'"
+  consequence: "drop_packet | alert_security_team"
+  comment: "Hard block: Queries that fail classification logic are immediately dropped."
+
+rule_003:
+  id: "CLASS-ENFORCE-003"
+  trigger: "on_query_ingress"
+  action: "AUDIT"
+  condition: "query.classification_confidence < 0.85"
+  consequence: "log_low_confidence | flag_for_human_review"
+  comment: "Audit: Flag queries with low classification confidence for manual review."
+
+rule_004:
+  id: "CLASS-ENFORCE-004"
+  trigger: "on_query_ingress"
+  action: "REQUIRE"
+  condition: "query.contains_pii == true"
+  consequence: "enforce_local_processing_only"
+  comment: "Mandatory: PII-containing queries must be flagged for local-only processing."
+
+rule_005:
+  id: "CLASS-ENFORCE-005"
+  trigger: "on_query_ingress"
+  action: "DENY"
+  condition: "query.sensitivity_level == 'TOP_SECRET' AND node.trust_level < 'TRUSTED'"
+  consequence: "drop_packet | quarantine_node"
+  comment: "Hard block: Top Secret queries cannot be processed by untrusted nodes."
+
+rule_006:
+  id: "CLASS-ENFORCE-006"
+  trigger: "on_query_ingress"
+  action: "REQUIRE"
+  condition: "query.category == 'FINANCIAL' OR query.category == 'MEDICAL'"
+  consequence: "require_proof_of_inference_flag"
+  comment: "Mandatory: High-stakes categories automatically require PoI verification."
+
+rule_007:
+  id: "CLASS-ENFORCE-007"
+  trigger: "on_query_ingress"
+  action: "AUDIT"
+  condition: "query.classification_history_changed == true"
+  consequence: "log_classification_drift"
+  comment: "Audit: Log if a query's classification changes during the session."
+
+rule_008:
+  id: "CLASS-ENFORCE-008"
+  trigger: "on_query_ingress"
+  action: "DENY"
+  condition: "query.classification_tags.contains('MALICIOUS')"
+  consequence: "drop_packet | update_threat_intel_feed"
+  comment: "Hard block: Explicitly malicious queries are dropped and reported."
+
+rule_009:
+  id: "CLASS-ENFORCE-009"
+  trigger: "on_query_ingress"
+  action: "REQUIRE"
+  condition: "query.source_node_id == 'UNKNOWN'"
+  consequence: "require_handshake_verification"
+  comment: "Mandatory: Unknown source nodes must complete a full handshake before classification."
+
+rule_010:
+  id: "CLASS-ENFORCE-010"
+  trigger: "on_query_ingress"
+  action: "AUDIT"
+  condition: "query.classification_latency > 50ms"
+  consequence: "log_performance_degradation"
+  comment: "Audit: Monitor classification latency to detect potential DoS or resource exhaustion."
+
+# ==============================================================================
+# SECTION 2: QUERY ROUTING & DATA BOUNDARIES
+# ==============================================================================
+# Rules 11-20: Control where data goes and ensure raw data never leaves the node.
+
+rule_011:
+  id: "ROUTE-SEC-001"
+  trigger: "on_route_decision"
+  action: "DENY"
+  condition: "query.sensitivity_level == 'CLASSIFIED' AND target_node.trust_level == 'UNTRUSTED'"
+  consequence: "reroute_to_trusted_pool | log_security_violation"
+  comment: "Hard block: Classified queries never route to untrusted nodes."
+
+rule_012:
+  id: "ROUTE-SEC-002"
+  trigger: "on_route_decision"
+  action: "REQUIRE"
+  condition: "query.sensitivity_level == 'CLASSIFIED'"
+  consequence: "verify_target_node_encryption_status == 'AES-256-GCM'"
+  comment: "Mandatory: Classified queries require end-to-end encryption on the target node."
+
+rule_013:
+  id: "ROUTE-SEC-003"
+  trigger: "on_route_decision"
+  action: "DENY"
+  condition: "query.contains_raw_conversation_data == true AND target_node.is_external == true"
+  consequence: "drop_packet | alert_data_leak_attempt"
+  comment: "Hard block: Raw conversation data is strictly forbidden from leaving the local node."
+
+rule_014:
+  id: "ROUTE-SEC-004"
+  trigger: "on_route_decision"
+  action: "REQUIRE"
+  condition: "query.requires_external_api == true"
+  consequence: "strip_raw_data | send_only_abstracted_context"
+  comment: "Mandatory: If external API is needed, strip raw data and send only abstracted context."
+
+rule_015:
+  id: "ROUTE-SEC-005"
+  trigger: "on_route_decision"
+  action: "AUDIT"
+  condition: "routing_path.length > 5"
+  consequence: "log_excessive_hops | flag_potential_loop"
+  comment: "Audit: Warn if a query hops through more than 5 nodes (potential routing loop)."
+
+rule_016:
+  id: "ROUTE-SEC-006"
+  trigger: "on_route_decision"
+  action: "DENY"
+  condition: "target_node.status == 'DEGRADED' AND query.priority == 'HIGH'"
+  consequence: "reroute_to_healthy_node"
+  comment: "Hard block: High priority queries cannot be routed to degraded nodes."
+
+rule_017:
+  id: "ROUTE-SEC-007"
+  trigger: "on_route_decision"
+  action: "REQUIRE"
+  condition: "query.sensitivity_level == 'INTERNAL'"
+  consequence: "verify_target_node_geofence == 'ALLOWED_REGION'"
+  comment: "Mandatory: Internal queries must stay within allowed geographic regions."
+
+rule_018:
+  id: "ROUTE-SEC-008"
+  trigger: "on_route_decision"
+  action: "DENY"
+  condition: "target_node.has_active_malware_scan == false"
+  consequence: "block_routing | quarantine_target_node"
+  comment: "Hard block: Do not route to nodes that have not passed recent malware scans."
+
+rule_019:
+  id: "ROUTE-SEC-009"
+  trigger: "on_route_decision"
+  action: "AUDIT"
+  condition: "query.routing_history.contains(target_node_id)"
+  consequence: "log_routing_loop_detection"
+  comment: "Audit: Detect and log if a query attempts to return to a previously visited node."
+
+rule_020:
+  id: "ROUTE-SEC-010"
+  trigger: "on_route_decision"
+  action: "REQUIRE"
+  condition: "query.classification_level == 'PUBLIC'"
+  consequence: "allow_routing_to_any_trusted_node"
+  comment: "Mandatory: Public queries can be routed to any node with 'TRUSTED' status."
+
+# ==============================================================================
+# SECTION 3: ADAPTER GOSSIP & NETWORK INTEGRITY
+# ==============================================================================
+# Rules 21-30: Manage node-to-node communication, banning, and hash verification.
+
+rule_021:
+  id: "GOSSIP-SEC-001"
+  trigger: "on_adapter_announcement"
+  action: "DENY"
+  condition: "source_node.id in global_banned_list"
+  consequence: "drop_gossip_packet | update_local_ban_list"
+  comment: "Hard block: Reject all gossip from nodes on the global banned list."
+
+rule_022:
+  id: "GOSSIP-SEC-002"
+  trigger: "on_adapter_announcement"
+  action: "REQUIRE"
+  condition: "adapter.signature_hash != calculated_hash"
+  consequence: "drop_gossip_packet | flag_node_for_investigation"
+  comment: "Mandatory: Reject adapters where hash verification fails."
+
+rule_023:
+  id: "GOSSIP-SEC-003"
+  trigger: "on_adapter_announcement"
+  action: "DENY"
+  condition: "adapter.version < minimum_supported_version"
+  consequence: "drop_gossip_packet | request_upgrade"
+  comment: "Hard block: Reject adapters running outdated, potentially vulnerable versions."
+
+rule_024:
+  id: "GOSSIP-SEC-004"
+  trigger: "on_adapter_announcement"
+  action: "AUDIT"
+  condition: "gossip_frequency > 10_per_second"
+  consequence: "log_flood_attempt | throttle_node"
+  comment: "Audit: Detect and throttle nodes sending excessive gossip packets."
+
+rule_025:
+  id: "GOSSIP-SEC-005"
+  trigger: "on_adapter_announcement"
+  action: "REQUIRE"
+  condition: "adapter.contains_new_route_info == true"
+  consequence: "verify_route_signature"
+  comment: "Mandatory: All new route information in gossip must be cryptographically signed."
+
+rule_026:
+  id: "GOSSIP-SEC-006"
+  trigger: "on_adapter_announcement"
+  action: "DENY"
+  condition: "source_node.certificate.revocation_status == 'REVOKED'"
+  consequence: "drop_gossip_packet | update_crl"
+  comment: "Hard block: Reject gossip from nodes with revoked certificates."
+
+rule_027:
+  id: "GOSSIP-SEC-007"
+  trigger: "on_adapter_announcement"
+  action: "REQUIRE"
+  condition: "adapter.payload_size > max_gossip_payload_size"
+  consequence: "truncate_payload | log_overflow_attempt"
+  comment: "Mandatory: Enforce maximum payload size to prevent buffer overflows."
+
+rule_028:
+  id: "GOSSIP-SEC-008"
+  trigger: "on_adapter_announcement"
+  action: "AUDIT"
+  condition: "source_node.reputation_score < 0.2"
+  consequence: "log_low_reputation_gossip | increase_validation_threshold"
+  comment: "Audit: Increase validation strictness for gossip from low-reputation nodes."
+
+rule_029:
+  id: "GOSSIP-SEC-009"
+  trigger: "on_adapter_announcement"
+  action: "DENY"
+  condition: "adapter.protocol_version != current_mesh_protocol"
+  consequence: "drop_gossip_packet | log_protocol_mismatch"
+  comment: "Hard block: Reject adapters using incompatible protocol versions."
+
+rule_030:
+  id: "GOSSIP-SEC-010"
+  trigger: "on_adapter_announcement"
+  action: "REQUIRE"
+  condition: "adapter.claims_new_capability == true"
+  consequence: "verify_capability_manifest_signature"
+  comment: "Mandatory: New capabilities claimed in gossip must be verified against a signed manifest."
+
+# ==============================================================================
+# SECTION 4: MODEL DISTRIBUTION & PROVENANCE
+# ==============================================================================
+# Rules 31-40: Ensure models are safe, verified, and from trusted sources.
+
+rule_031:
+  id: "MODEL-SEC-001"
+  trigger: "on_model_download"
+  action: "REQUIRE"
+  condition: "model.provenance_chain == 'INCOMPLETE'"
+  consequence: "block_load | request_full_chain"
+  comment: "Mandatory: Block model loading if the provenance chain is incomplete."
+
+rule_032:
+  id: "MODEL-SEC-002"
+  trigger: "on_model_download"
+  action: "DENY"
+  condition: "model.signer_id not in trusted_model_signers"
+  consequence: "delete_model | alert_security_team"
+  comment: "Hard block: Reject models not signed by a trusted authority."
+
+rule_033:
+  id: "MODEL-SEC-003"
+  trigger: "on_model_load"
+  action: "REQUIRE"
+  condition: "model.checksum != expected_checksum"
+  consequence: "abort_load | quarantine_model_file"
+  comment: "Mandatory: Abort loading if the model checksum does not match the manifest."
+
+rule_034:
+  id: "MODEL-SEC-004"
+  trigger: "on_model_load"
+  action: "DENY"
+  condition: "model.contains_unsafe_ops == true"
+  consequence: "delete_model | log_suspicious_model"
+  comment: "Hard block: Reject models containing known unsafe operations or opcodes."
+
+rule_035:
+  id: "MODEL-SEC-005"
+  trigger: "on_model_load"
+  action: "AUDIT"
+  condition: "model.size > 10GB"
+  consequence: "log_large_model_load | verify_storage_quota"
+  comment: "Audit: Log and verify storage quotas for unusually large model loads."
+
+rule_036:
+  id: "MODEL-SEC-006"
+  trigger: "on_model_load"
+  action: "REQUIRE"
+  condition: "model.version < minimum_safe_version"
+  consequence: "block_load | force_update"
+  comment: "Mandatory: Block loading of models with known vulnerabilities (old versions)."
+
+rule_037:
+  id: "MODEL-SEC-007"
+  trigger: "on_model_load"
+  action: "DENY"
+  condition: "model.source_node.trust_level == 'UNTRUSTED'"
+  consequence: "delete_model | quarantine_source_node"
+  comment: "Hard block: Never load models directly from untrusted nodes."
+
+rule_038:
+  id: "MODEL-SEC-008"
+  trigger: "on_model_load"
+  action: "REQUIRE"
+  condition: "model.is_fine_tuned == true"
+  consequence: "verify_fine_tuning_dataset_hash"
+  comment: "Mandatory: Verify the hash of the dataset used for fine-tuning."
+
+rule_039:
+  id: "MODEL-SEC-009"
+  trigger: "on_model_load"
+  action: "AUDIT"
+  condition: "model.load_time > 300s"
+  consequence: "log_slow_load | check_for_injection"
+  comment: "Audit: Investigate models that take excessively long to load (potential injection)."
+
+rule_040:
+  id: "MODEL-SEC-010"
+  trigger: "on_model_load"
+  action: "REQUIRE"
+  condition: "model.requires_gpu == true"
+  consequence: "verify_gpu_driver_signature"
+  comment: "Mandatory: Verify GPU driver signatures before loading GPU-accelerated models."
+
+# ==============================================================================
+# SECTION 5: PROOF-OF-INFERENCE (PoI) & HIGH-STAKES
+# ==============================================================================
+# Rules 41-45: Verification mechanisms for critical queries.
+
+rule_041:
+  id: "POI-SEC-001"
+  trigger: "on_inference_request"
+  action: "REQUIRE"
+  condition: "query.stakes_level == 'HIGH'"
+  consequence: "generate_zero_knowledge_proof"
+  comment: "Mandatory: High-stakes queries must generate a ZK proof of correct inference."
+
+rule_042:
+  id: "POI-SEC-002"
+  trigger: "on_inference_response"
+  action: "DENY"
+  condition: "response.proof_verification == 'FAILED'"
+  consequence: "discard_response | flag_node_for_malpractice"
+  comment: "Hard block: Discard responses where the PoI verification fails."
+
+rule_043:
+  id: "POI-SEC-003"
+  trigger: "on_inference_request"
+  action: "AUDIT"
+  condition: "query.stakes_level == 'MEDIUM' AND response.latency < 10ms"
+  consequence: "log_suspicious_speed | request_recalculation"
+  comment: "Audit: Flag medium-stakes responses that are suspiciously fast (potential caching/faking)."
+
+rule_044:
+  id: "POI-SEC-004"
+  trigger: "on_inference_response"
+  action: "REQUIRE"
+  condition: "query.stakes_level == 'HIGH'"
+  consequence: "require_multi_node_consensus"
+  comment: "Mandatory: High-stakes queries require consensus from at least 3 nodes."
+
+rule_045:
+  id: "POI-SEC-005"
+  trigger: "on

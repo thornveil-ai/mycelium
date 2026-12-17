@@ -1,0 +1,64 @@
+action_gate:
+  allowed_project_dirs:
+  - /home
+  - /tmp
+  - /opt/rigrun
+  - D:\
+  - D:/projects
+  - C:/Users
+  enabled: true
+  path_blocklist:
+    absolute:
+    - ~/.ssh
+    - /etc
+    - ~/.gnupg
+    - /opt/rigrun/config
+    - /root
+    - /proc
+    - /sys
+    - /boot
+    - /opt/rigrun/bin
+    patterns:
+    - .*\.pem$
+    - .*\.key$
+    - .*\.env$
+    - .*credential.*
+  rate_limits:
+    alert_threshold: 30
+    block_threshold: 60
+    max_identical_consecutive: 5
+    window_seconds: 60
+  shell_blocklist:
+    code_execution:
+    - curl\s.*\|.*\b(ba)?sh
+    - wget\s.*\|.*\b(ba)?sh
+    - python[23]?\s+-c\s
+    - perl\s+-e\s
+    - ruby\s+-e\s
+    - node\s+-e\s
+    - \beval\s
+    destructive:
+    - rm\s+-(r|f|rf|fr)\s+(/|~|\$HOME)
+    - mkfs\.
+    - dd\s+if=
+    - shutdown
+    - reboot
+    - init\s+[06]
+    exfiltration:
+    - nc\s+-
+    - ncat\s+
+    filesystem:
+    - \bln\s+-s
+    - \bmount\s
+    - \bchown\s
+    git_destructive:
+    - git\s+push\s+.*(-f|--force)
+    - git\s+reset\s+--hard
+    - git\s+clean\s+-(f|fd|fdx)
+    persistence:
+    - \bcrontab\b
+    - \bsystemctl\b
+    - \bservice\s
+    privilege:
+    - chmod\s+777
+version: 1

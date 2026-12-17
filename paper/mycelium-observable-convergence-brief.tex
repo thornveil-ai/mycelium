@@ -1,0 +1,127 @@
+% ============================================================================
+% DISTRIBUTION-SAFE CAPABILITY BRIEF (SANITIZED).
+% This document conveys WHAT Mycelium's observable-convergence capability does
+% and the results it produces. It deliberately OMITS the underlying method:
+% the divergence-energy construction, the connectivity computation, the
+% spectral-gap measurement, and the growth rule are Thornveil LLC trade secrets
+% and are NOT disclosed here. The full method paper is held confidential and
+% shared only under NDA. Do not reverse-engineer mechanism from this brief.
+% ============================================================================
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[expansion=false]{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{booktabs}
+
+\title{\textbf{Observable Convergence for Decentralized AI Meshes\\
+\large A Capability Brief}}
+\author{Thornveil LLC \\ \texttt{jesse@thornveil.ai}}
+\date{May 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\fbox{\parbox{0.92\textwidth}{\small\centering
+\textbf{Confidential capability brief.} Conveys capability and results only.
+The underlying method is a Thornveil LLC trade secret and is not disclosed in
+this document. Distribution does not convey any license or rights to the
+underlying technology.}}
+\end{center}
+
+\begin{abstract}
+Decentralized inference fabrics promise survivability, but give operators no way
+to \emph{see} whether the fabric is actually in agreement, nor any assurance that
+it will return to agreement after disruption. Mycelium closes that gap. It
+provides a live, single-number ``distance to agreement'' that an operator can
+watch drain to zero as the mesh settles, backed by a structural survivability
+guarantee (no single point of failure) and a bounded-time recovery guarantee.
+This brief describes the capability and a working demonstration; it does not
+disclose the method, which is held as a trade secret.
+\end{abstract}
+
+\section{The problem: survivability you cannot see}
+
+Distributed inference systems are increasingly deployed at the tactical edge,
+where nodes join and leave unpredictably, links partition, and adversaries
+target single points of failure. The promise of a ``mesh'' is that it has no
+such single point---that it degrades gracefully and recovers. Yet an operator
+staring at such a system today has no way to answer two basic questions:
+\emph{Is the fabric in agreement right now?} and \emph{If I disrupt it, will it
+come back---and how fast?}
+
+Existing tools report liveness (which nodes are up) but not \emph{agreement}
+(whether the nodes that are up share a consistent view of state). A mesh can be
+fully ``green'' on a health dashboard while its replicas silently diverge.
+Conversely, a mesh under partition may be closer to recovered than it looks.
+What has been missing is an instrument that measures \emph{distance to
+agreement} directly, plus a guarantee that the distance will return to zero.
+
+\section{The capability}
+
+Mycelium delivers three operator-facing guarantees, each surfaced as a live
+number on a single gauge:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Observable agreement.} A single per-node scalar that is zero
+    exactly when the node's view is converged and strictly positive otherwise.
+    It rises the instant the fabric diverges and drains monotonically back to
+    zero as the fabric re-agrees---a live ``distance to agreement'' an operator
+    can watch.
+  \item \textbf{Structural survivability.} A connectivity floor that guarantees
+    the fabric has no single point of failure and survives a defined number of
+    simultaneous node losses while every survivor stays reachable. When the
+    fabric drops below floor, it says so honestly (``degraded'') rather than
+    failing silently---and it self-heals back above floor.
+  \item \textbf{Bounded recovery.} An estimate of how long the fabric will take
+    to return to agreement after disruption, that remains bounded as the mesh
+    grows rather than degrading with scale.
+\end{enumerate}
+
+The novelty is the \emph{instrumentation}: convergence, normally an invisible
+property, becomes a watchable, operator-facing number backed by structural
+guarantees. \emph{How} each number is computed is the trade-secret method and is
+not described here.
+
+\section{The demonstration}
+
+A self-driving demonstration makes the capability tangible:
+
+\begin{enumerate}[leftmargin=*]
+  \item The mesh comes up and the agreement number settles to zero (converged,
+    green).
+  \item The operator injects a partition. The gauge spikes red, the connectivity
+    number falls below floor, and the fabric honestly flags itself
+    \emph{degraded}.
+  \item A second failure is injected; the connectivity number drops again,
+    demonstrating the survivability margin and the honest degradation signal.
+  \item The operator heals the partition. The agreement number drains back to
+    zero and the fabric returns to \emph{converged}---all visible in real time.
+\end{enumerate}
+
+The entire spike-and-drain cycle is watchable live, on a real mesh, through the
+operator interface.
+
+\section{Why it matters}
+
+For a decentralized command-and-control or tactical-edge AI fabric, the open
+half of the survivability problem has always been \emph{observability}: you can
+build a fabric with no single point of failure, but if you cannot \emph{see} it
+agreeing on truth---and cannot prove it will re-agree after disruption---you
+cannot trust it in the field. Mycelium provides exactly that missing half: a
+fabric that is not merely survivable but \emph{observably} and \emph{provably}
+so, with the proof rendered as a number an operator can watch.
+
+\vspace{1em}
+\noindent\textbf{Further information.} The full technical method---including the
+agreement metric, the connectivity computation, the recovery-time bound, and the
+mesh growth rule---is held by Thornveil LLC as a trade secret and is available
+for technical review only under non-disclosure agreement.
+Contact \texttt{jesse@thornveil.ai}.
+
+\end{document}

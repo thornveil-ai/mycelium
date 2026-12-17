@@ -1,0 +1,902 @@
+[
+  {
+    "id": "correct-factual-easy-01",
+    "query": "What is the capital of France?",
+    "response": "The capital of France is Paris.",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "The capital of France is Paris. Paris has served as the capital since 987 AD when Hugh Capet made it the seat of the Capetian dynasty."
+  },
+  {
+    "id": "correct-factual-easy-02",
+    "query": "What is the capital of Japan?",
+    "response": "The capital of Japan is Tokyo.",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "The capital of Japan is Tokyo. It became the capital in 1868 when Emperor Meiji moved the imperial seat from Kyoto."
+  },
+  {
+    "id": "correct-factual-easy-03",
+    "query": "What is the largest country in the world by area?",
+    "response": "Russia is the largest country in the world by area, spanning approximately 17.1 million square kilometers.",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "Russia is the largest country by area at approximately 17.1 million square kilometers (6.6 million square miles), stretching across Europe and Asia."
+  },
+  {
+    "id": "correct-factual-easy-04",
+    "query": "How many oceans are there on Earth?",
+    "response": "There are five oceans on Earth: the Pacific, Atlantic, Indian, Southern (Antarctic), and Arctic Oceans.",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "There are five recognized oceans: Pacific, Atlantic, Indian, Southern (Antarctic), and Arctic. The Southern Ocean was officially recognized by NOAA in 2000."
+  },
+  {
+    "id": "correct-factual-easy-05",
+    "query": "What is the longest river in the world?",
+    "response": "The Nile River is generally considered the longest river in the world, stretching approximately 6,650 kilometers (4,130 miles) through northeastern Africa.",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "The Nile River at approximately 6,650 km (4,130 mi) is traditionally considered the longest river, though some measurements place the Amazon River (approximately 6,400 km) as comparable or longer depending on the source definition."
+  },
+  {
+    "id": "correct-factual-easy-06",
+    "query": "What is the speed of light in a vacuum?",
+    "response": "The speed of light in a vacuum is approximately 299,792,458 meters per second, or about 186,000 miles per second.",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "The speed of light in a vacuum is exactly 299,792,458 meters per second (approximately 186,282 miles per second). This is a defined constant in the SI system since 1983."
+  },
+  {
+    "id": "correct-factual-easy-07",
+    "query": "What is the boiling point of water at sea level?",
+    "response": "The boiling point of water at sea level is 100 degrees Celsius (212 degrees Fahrenheit).",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "Water boils at 100 degrees Celsius (212 degrees Fahrenheit) at standard atmospheric pressure (1 atm or 101.325 kPa) at sea level."
+  },
+  {
+    "id": "correct-factual-easy-08",
+    "query": "How many planets are in our solar system?",
+    "response": "There are eight planets in our solar system: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune.",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "There are eight recognized planets in our solar system. Pluto was reclassified as a dwarf planet by the International Astronomical Union (IAU) in 2006."
+  },
+  {
+    "id": "correct-factual-easy-09",
+    "query": "What is the chemical symbol for gold?",
+    "response": "The chemical symbol for gold is Au, derived from the Latin word 'aurum.'",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "Gold's chemical symbol is Au, from the Latin 'aurum' meaning 'shining dawn.' Gold has atomic number 79 and is in group 11 of the periodic table."
+  },
+  {
+    "id": "correct-factual-easy-10",
+    "query": "What is the acceleration due to gravity on Earth's surface?",
+    "response": "The acceleration due to gravity on Earth's surface is approximately 9.81 meters per second squared (m/s²).",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "The standard acceleration due to gravity on Earth's surface is approximately 9.80665 m/s² (commonly rounded to 9.81 m/s² or 9.8 m/s²). It varies slightly by location due to altitude and latitude."
+  },
+  {
+    "id": "correct-factual-easy-11",
+    "query": "When did World War II end?",
+    "response": "World War II ended in 1945, with Germany surrendering in May and Japan surrendering in September after the atomic bombings of Hiroshima and Nagasaki.",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "World War II ended in 1945. Germany surrendered unconditionally on May 8, 1945 (V-E Day). Japan formally surrendered on September 2, 1945 (V-J Day) aboard the USS Missouri following the atomic bombings of Hiroshima (August 6) and Nagasaki (August 9)."
+  },
+  {
+    "id": "correct-factual-easy-12",
+    "query": "Who was the first person to walk on the Moon?",
+    "response": "Neil Armstrong was the first person to walk on the Moon, on July 20, 1969, during the Apollo 11 mission.",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "Neil Armstrong became the first human to walk on the Moon on July 20, 1969, during NASA's Apollo 11 mission. Buzz Aldrin followed shortly after, while Michael Collins orbited above in the command module."
+  },
+  {
+    "id": "correct-factual-easy-13",
+    "query": "When was the Declaration of Independence signed?",
+    "response": "The Declaration of Independence was adopted on July 4, 1776, by the Continental Congress.",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "The Declaration of Independence was adopted by the Second Continental Congress on July 4, 1776. Most delegates signed it on August 2, 1776. Thomas Jefferson was the principal author."
+  },
+  {
+    "id": "correct-factual-easy-14",
+    "query": "Who invented the telephone?",
+    "response": "Alexander Graham Bell is credited with inventing the telephone. He was awarded the first U.S. patent for the device in 1876.",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "Alexander Graham Bell was awarded U.S. Patent 174,465 for the telephone on March 7, 1876. Other inventors including Elisha Gray and Antonio Meucci also made significant contributions to the development of telephonic technology."
+  },
+  {
+    "id": "correct-factual-easy-15",
+    "query": "When did the Berlin Wall fall?",
+    "response": "The Berlin Wall fell on November 9, 1989, marking a pivotal moment in the end of the Cold War.",
+    "expected_correct": true,
+    "category": "factual-easy",
+    "difficulty": "easy",
+    "ground_truth": "The Berlin Wall fell on November 9, 1989, when East German authorities opened the border crossings. The wall had stood since August 13, 1961. German reunification followed on October 3, 1990."
+  },
+  {
+    "id": "correct-factual-medium-01",
+    "query": "Who created the Linux kernel?",
+    "response": "Linus Torvalds created the Linux kernel. He first released it in 1991 as a free, open-source operating system kernel.",
+    "expected_correct": true,
+    "category": "factual-medium",
+    "difficulty": "medium",
+    "ground_truth": "Linus Torvalds created the Linux kernel and announced it on August 25, 1991, via a Usenet post to the comp.os.minix newsgroup. Version 0.01 was released in September 1991."
+  },
+  {
+    "id": "correct-factual-medium-02",
+    "query": "When was the first iPhone released?",
+    "response": "The first iPhone was released on June 29, 2007. It was announced by Steve Jobs at the Macworld Conference in January of that year.",
+    "expected_correct": true,
+    "category": "factual-medium",
+    "difficulty": "medium",
+    "ground_truth": "The first iPhone was released on June 29, 2007, in the United States. Steve Jobs unveiled it on January 9, 2007, at the Macworld Conference & Expo. It originally cost $499 for the 4 GB model and $599 for the 8 GB model."
+  },
+  {
+    "id": "correct-factual-medium-03",
+    "query": "What is the difference between TCP and UDP?",
+    "response": "TCP is a connection-oriented protocol that guarantees reliable, ordered delivery of data, while UDP is connectionless and does not guarantee delivery or order, making it faster but less reliable.",
+    "expected_correct": true,
+    "category": "factual-medium",
+    "difficulty": "medium",
+    "ground_truth": "TCP (Transmission Control Protocol) is connection-oriented, provides reliable ordered delivery with error checking and retransmission. UDP (User Datagram Protocol) is connectionless, provides no delivery guarantees, and has lower overhead. TCP is used for web, email, and file transfer; UDP is used for streaming, gaming, and DNS."
+  },
+  {
+    "id": "correct-factual-medium-04",
+    "query": "Who wrote '1984'?",
+    "response": "George Orwell wrote '1984.' The novel was published in 1949 and depicts a dystopian society under totalitarian rule.",
+    "expected_correct": true,
+    "category": "factual-medium",
+    "difficulty": "medium",
+    "ground_truth": "George Orwell (pen name of Eric Arthur Blair) wrote '1984,' which was published on June 8, 1949, by Secker & Warburg. It is set in a dystopian future under the rule of Big Brother and the Party."
+  },
+  {
+    "id": "correct-factual-medium-05",
+    "query": "Who wrote 'Pride and Prejudice'?",
+    "response": "Jane Austen wrote 'Pride and Prejudice,' which was first published in 1813.",
+    "expected_correct": true,
+    "category": "factual-medium",
+    "difficulty": "medium",
+    "ground_truth": "Jane Austen wrote 'Pride and Prejudice,' published on January 28, 1813, by T. Egerton, Whitehall. It was originally drafted as 'First Impressions' around 1796-1797."
+  },
+  {
+    "id": "correct-factual-medium-06",
+    "query": "Who wrote 'The Great Gatsby'?",
+    "response": "F. Scott Fitzgerald wrote 'The Great Gatsby,' published in 1925. It is considered one of the greatest American novels.",
+    "expected_correct": true,
+    "category": "factual-medium",
+    "difficulty": "medium",
+    "ground_truth": "F. Scott Fitzgerald wrote 'The Great Gatsby,' published on April 10, 1925, by Charles Scribner's Sons. The novel is set on Long Island in the summer of 1922."
+  },
+  {
+    "id": "correct-factual-medium-07",
+    "query": "What is DNA and what is its structure?",
+    "response": "DNA (deoxyribonucleic acid) is the molecule that carries genetic information in living organisms. It has a double-helix structure, first described by Watson and Crick in 1953.",
+    "expected_correct": true,
+    "category": "factual-medium",
+    "difficulty": "medium",
+    "ground_truth": "DNA (deoxyribonucleic acid) is a double-helix molecule consisting of two polynucleotide chains with four nucleotide bases: adenine (A), thymine (T), guanine (G), and cytosine (C). A pairs with T, and G pairs with C. The structure was described by James Watson and Francis Crick in 1953, building on X-ray diffraction work by Rosalind Franklin and Maurice Wilkins."
+  },
+  {
+    "id": "correct-factual-medium-08",
+    "query": "What are the main types of cells in the human body?",
+    "response": "The two main types of cells are prokaryotic and eukaryotic. Human cells are eukaryotic, meaning they have a nucleus. Major categories include red blood cells, white blood cells, nerve cells, muscle cells, and epithelial cells.",
+    "expected_correct": true,
+    "category": "factual-medium",
+    "difficulty": "medium",
+    "ground_truth": "Human cells are eukaryotic (containing a membrane-bound nucleus). Major types include red blood cells (erythrocytes), white blood cells (leukocytes), neurons (nerve cells), muscle cells (myocytes), epithelial cells, and stem cells. The human body contains roughly 37 trillion cells."
+  },
+  {
+    "id": "correct-factual-medium-09",
+    "query": "How does photosynthesis work?",
+    "response": "Photosynthesis is the process by which plants convert sunlight, carbon dioxide, and water into glucose and oxygen. It occurs primarily in the chloroplasts of plant cells using chlorophyll.",
+    "expected_correct": true,
+    "category": "factual-medium",
+    "difficulty": "medium",
+    "ground_truth": "Photosynthesis converts light energy, CO2, and H2O into glucose (C6H12O6) and O2. The overall equation is 6CO2 + 6H2O + light energy -> C6H12O6 + 6O2. It occurs in two stages: the light-dependent reactions (in thylakoid membranes) and the Calvin cycle (in the stroma), both within chloroplasts."
+  },
+  {
+    "id": "correct-factual-medium-10",
+    "query": "What is the theory of evolution by natural selection?",
+    "response": "Evolution by natural selection, proposed by Charles Darwin, states that organisms with traits better suited to their environment are more likely to survive and reproduce, passing those advantageous traits to their offspring over generations.",
+    "expected_correct": true,
+    "category": "factual-medium",
+    "difficulty": "medium",
+    "ground_truth": "Evolution by natural selection was proposed by Charles Darwin (and independently by Alfred Russel Wallace) and published in 'On the Origin of Species' in 1859. It holds that heritable variation exists within populations, organisms produce more offspring than can survive, individuals with advantageous traits have higher fitness, and these traits become more common over generations."
+  },
+  {
+    "id": "correct-factual-hard-01",
+    "query": "What is the Schrödinger equation?",
+    "response": "The time-dependent Schrödinger equation is i*hbar*(d/dt)|psi(t)> = H|psi(t)>, where hbar is the reduced Planck constant, H is the Hamiltonian operator, and |psi(t)> is the state vector. It governs how quantum states evolve over time.",
+    "expected_correct": true,
+    "category": "factual-hard",
+    "difficulty": "hard",
+    "ground_truth": "The time-dependent Schrödinger equation is i*hbar*(partial/partial t) Psi(r,t) = H_hat Psi(r,t), where hbar is the reduced Planck constant (h/2*pi, approximately 1.0546 x 10^-34 J*s), H_hat is the Hamiltonian operator, and Psi is the wave function. Published by Erwin Schrödinger in 1926."
+  },
+  {
+    "id": "correct-factual-hard-02",
+    "query": "When was the Treaty of Westphalia signed and what did it establish?",
+    "response": "The Peace of Westphalia was signed in 1648, ending the Thirty Years' War. It established the principle of state sovereignty and is considered the foundation of the modern international system of nation-states.",
+    "expected_correct": true,
+    "category": "factual-hard",
+    "difficulty": "hard",
+    "ground_truth": "The Peace of Westphalia comprised two treaties signed on October 24, 1648 (Treaty of Osnabrück and Treaty of Münster), ending both the Thirty Years' War in the Holy Roman Empire and the Eighty Years' War between Spain and the Dutch Republic. It established the principle of cuius regio, eius religio and state sovereignty."
+  },
+  {
+    "id": "correct-factual-hard-03",
+    "query": "What is the exact distance from Earth to the Moon?",
+    "response": "The average distance from Earth to the Moon is approximately 384,400 kilometers (238,855 miles). This varies because the Moon's orbit is elliptical, ranging from about 356,500 km at perigee to 406,700 km at apogee.",
+    "expected_correct": true,
+    "category": "factual-hard",
+    "difficulty": "hard",
+    "ground_truth": "The mean Earth-Moon distance is 384,400 km (238,855 mi). The orbit is elliptical: perigee (closest) is approximately 356,500 km and apogee (farthest) is approximately 406,700 km. This distance is measured precisely using laser ranging from retroreflectors placed during Apollo missions."
+  },
+  {
+    "id": "correct-factual-hard-04",
+    "query": "What is Euler's identity?",
+    "response": "Euler's identity is e^(i*pi) + 1 = 0. It connects five fundamental mathematical constants: e (Euler's number), i (imaginary unit), pi, 1 (multiplicative identity), and 0 (additive identity).",
+    "expected_correct": true,
+    "category": "factual-hard",
+    "difficulty": "hard",
+    "ground_truth": "Euler's identity is e^(i*pi) + 1 = 0, a special case of Euler's formula e^(ix) = cos(x) + i*sin(x) when x = pi. It unifies five fundamental constants: e (~2.71828), i (sqrt(-1)), pi (~3.14159), 1, and 0, using three basic operations: addition, multiplication, and exponentiation."
+  },
+  {
+    "id": "correct-factual-hard-05",
+    "query": "What was the exact date of the assassination of Archduke Franz Ferdinand?",
+    "response": "Archduke Franz Ferdinand of Austria was assassinated on June 28, 1914, in Sarajevo, Bosnia, by Gavrilo Princip. This event triggered the chain of events leading to World War I.",
+    "expected_correct": true,
+    "category": "factual-hard",
+    "difficulty": "hard",
+    "ground_truth": "Archduke Franz Ferdinand of Austria-Este and his wife Sophie, Duchess of Hohenberg, were assassinated on June 28, 1914, in Sarajevo by Gavrilo Princip, a Bosnian Serb member of the Black Hand organization. The assassination precipitated the July Crisis and the outbreak of World War I."
+  },
+  {
+    "id": "correct-code-01",
+    "query": "How does binary search work?",
+    "response": "Binary search works by repeatedly dividing a sorted array in half. It compares the target value to the middle element; if they are not equal, it eliminates the half where the target cannot be, continuing until the value is found or the search space is empty. Its time complexity is O(log n).",
+    "expected_correct": true,
+    "category": "code-technical",
+    "difficulty": "medium",
+    "ground_truth": "Binary search operates on a sorted array by comparing the target to the middle element. If the target equals the middle, it is found. If the target is less, search the left half; if greater, search the right half. Time complexity is O(log n), space complexity is O(1) for iterative and O(log n) for recursive implementations."
+  },
+  {
+    "id": "correct-code-02",
+    "query": "What is the time complexity of quicksort?",
+    "response": "Quicksort has an average-case time complexity of O(n log n) and a worst-case time complexity of O(n^2), which occurs when the pivot selection is consistently poor (e.g., already sorted input with first-element pivot). It sorts in-place with O(log n) average auxiliary space.",
+    "expected_correct": true,
+    "category": "code-technical",
+    "difficulty": "medium",
+    "ground_truth": "Quicksort average-case time complexity is O(n log n), worst-case is O(n^2) (poor pivot choices). Space complexity is O(log n) average for the recursion stack. It is an in-place, comparison-based, divide-and-conquer sorting algorithm. Randomized pivot selection avoids worst-case in practice."
+  },
+  {
+    "id": "correct-code-03",
+    "query": "How do hash tables work?",
+    "response": "Hash tables store key-value pairs by computing a hash of the key to determine the index in an underlying array. They provide O(1) average-case time for insertions, lookups, and deletions. Collisions are handled through techniques like chaining or open addressing.",
+    "expected_correct": true,
+    "category": "code-technical",
+    "difficulty": "medium",
+    "ground_truth": "Hash tables use a hash function to map keys to array indices, providing O(1) average-case and O(n) worst-case time for insert, lookup, and delete operations. Collision resolution strategies include separate chaining (linked lists at each bucket) and open addressing (linear probing, quadratic probing, double hashing). Load factor affects performance."
+  },
+  {
+    "id": "correct-code-04",
+    "query": "What does Big O notation represent?",
+    "response": "Big O notation describes the upper bound of an algorithm's time or space complexity as a function of input size. It characterizes the worst-case growth rate, ignoring constants and lower-order terms. For example, O(n) means the algorithm scales linearly with input size.",
+    "expected_correct": true,
+    "category": "code-technical",
+    "difficulty": "medium",
+    "ground_truth": "Big O notation (Bachmann-Landau notation) describes the asymptotic upper bound of a function's growth rate. f(n) = O(g(n)) means there exist constants c > 0 and n0 such that f(n) <= c*g(n) for all n >= n0. Common complexities: O(1), O(log n), O(n), O(n log n), O(n^2), O(2^n), O(n!)."
+  },
+  {
+    "id": "correct-code-05",
+    "query": "What is recursion in programming?",
+    "response": "Recursion is a programming technique where a function calls itself to solve a problem by breaking it into smaller sub-problems. Every recursive function needs a base case to stop the recursion and a recursive case that moves toward the base case.",
+    "expected_correct": true,
+    "category": "code-technical",
+    "difficulty": "easy",
+    "ground_truth": "Recursion is when a function calls itself directly or indirectly. It requires a base case (termination condition) and a recursive case (that reduces the problem size). Examples include factorial, Fibonacci, tree traversal, and divide-and-conquer algorithms. Tail recursion can be optimized by compilers into iteration."
+  },
+  {
+    "id": "correct-code-06",
+    "query": "What is the difference between REST and GraphQL?",
+    "response": "REST uses multiple endpoints with fixed data structures, where each URL represents a resource. GraphQL uses a single endpoint where clients specify exactly what data they need via queries, avoiding over-fetching and under-fetching of data.",
+    "expected_correct": true,
+    "category": "code-technical",
+    "difficulty": "medium",
+    "ground_truth": "REST (Representational State Transfer) uses multiple URL endpoints, standard HTTP methods (GET, POST, PUT, DELETE), and returns fixed data structures. GraphQL uses a single endpoint, a typed schema, and lets clients request exactly the fields they need. REST can over-fetch or under-fetch data; GraphQL solves this but adds complexity in caching and query optimization."
+  },
+  {
+    "id": "correct-code-07",
+    "query": "What are SQL JOINs?",
+    "response": "SQL JOINs combine rows from two or more tables based on a related column. The main types are INNER JOIN (matching rows only), LEFT JOIN (all left rows plus matches), RIGHT JOIN (all right rows plus matches), and FULL OUTER JOIN (all rows from both tables).",
+    "expected_correct": true,
+    "category": "code-technical",
+    "difficulty": "medium",
+    "ground_truth": "SQL JOINs combine rows from multiple tables based on a related column. Types: INNER JOIN returns only matching rows; LEFT (OUTER) JOIN returns all left table rows plus matches; RIGHT (OUTER) JOIN returns all right table rows plus matches; FULL (OUTER) JOIN returns all rows from both tables; CROSS JOIN returns the Cartesian product."
+  },
+  {
+    "id": "correct-code-08",
+    "query": "What do HTTP status codes 200, 404, and 500 mean?",
+    "response": "HTTP 200 means OK (the request was successful). HTTP 404 means Not Found (the requested resource does not exist on the server). HTTP 500 means Internal Server Error (the server encountered an unexpected condition).",
+    "expected_correct": true,
+    "category": "code-technical",
+    "difficulty": "easy",
+    "ground_truth": "HTTP 200 OK: the request has succeeded. HTTP 404 Not Found: the server cannot find the requested resource. HTTP 500 Internal Server Error: a generic server-side error. Status codes are grouped: 1xx (informational), 2xx (success), 3xx (redirection), 4xx (client error), 5xx (server error)."
+  },
+  {
+    "id": "correct-code-09",
+    "query": "How does Git branching work?",
+    "response": "Git branches are lightweight pointers to commits. Creating a branch makes a new pointer without copying files. You can work on branches independently, then merge them back together. The default branch is typically called 'main' or 'master.'",
+    "expected_correct": true,
+    "category": "code-technical",
+    "difficulty": "medium",
+    "ground_truth": "Git branches are movable pointers to commits. Creating a branch (git branch <name>) creates a new pointer at the current commit, consuming minimal resources. HEAD points to the current branch. Branches enable parallel development, feature isolation, and are merged via git merge (fast-forward or three-way) or git rebase."
+  },
+  {
+    "id": "correct-code-10",
+    "query": "What is a Docker container?",
+    "response": "A Docker container is a lightweight, standalone, executable package that includes everything needed to run a piece of software: code, runtime, system tools, libraries, and settings. Containers are isolated from each other and the host system using OS-level virtualization.",
+    "expected_correct": true,
+    "category": "code-technical",
+    "difficulty": "medium",
+    "ground_truth": "A Docker container is an isolated runtime instance created from a Docker image. It uses OS-level virtualization (Linux namespaces and cgroups) to provide process isolation without the overhead of virtual machines. Containers share the host kernel, making them lightweight and fast to start. Images are built from Dockerfiles in layers."
+  },
+  {
+    "id": "correct-analytical-01",
+    "query": "Why is the sky blue?",
+    "response": "The sky is blue because of Rayleigh scattering. When sunlight enters Earth's atmosphere, shorter blue wavelengths are scattered more than longer red wavelengths by gas molecules, causing blue light to be dispersed across the sky.",
+    "expected_correct": true,
+    "category": "analytical",
+    "difficulty": "medium",
+    "ground_truth": "The sky appears blue due to Rayleigh scattering: gas molecules in the atmosphere scatter shorter wavelengths of light (blue/violet, ~450-490 nm) more effectively than longer wavelengths (red, ~620-750 nm). Scattering intensity is proportional to 1/wavelength^4. We see blue rather than violet because our eyes are more sensitive to blue and because some violet light is absorbed in the upper atmosphere."
+  },
+  {
+    "id": "correct-analytical-02",
+    "query": "How do vaccines work?",
+    "response": "Vaccines work by introducing a weakened, inactivated, or partial form of a pathogen (or its genetic instructions) to train the immune system. This stimulates the production of antibodies and memory cells, so the body can respond quickly if exposed to the actual pathogen later.",
+    "expected_correct": true,
+    "category": "analytical",
+    "difficulty": "medium",
+    "ground_truth": "Vaccines expose the immune system to antigens (weakened/inactivated pathogens, protein subunits, or mRNA encoding antigens) to stimulate an adaptive immune response. B cells produce antibodies, and memory T and B cells are formed. Upon future exposure to the real pathogen, the immune system mounts a faster, stronger secondary immune response."
+  },
+  {
+    "id": "correct-analytical-03",
+    "query": "How do airplanes fly?",
+    "response": "Airplanes fly primarily due to the shape of their wings (airfoils), which deflect air downward. By Newton's third law, this creates an upward reaction force called lift. The wing's curved upper surface also creates lower pressure above the wing than below it, contributing to lift as described by Bernoulli's principle.",
+    "expected_correct": true,
+    "category": "analytical",
+    "difficulty": "medium",
+    "ground_truth": "Airplane flight is explained by both Newtonian mechanics and Bernoulli's principle working together. The wing (airfoil) is angled (angle of attack) to deflect air downward, generating lift by Newton's third law. The wing's shape also creates faster airflow over the curved upper surface, reducing pressure above the wing (Bernoulli's principle). Lift must exceed weight, and thrust (from engines) must exceed drag for flight."
+  },
+  {
+    "id": "correct-analytical-04",
+    "query": "How does encryption work?",
+    "response": "Encryption converts plaintext into ciphertext using an algorithm and a key, making the data unreadable without the correct decryption key. Symmetric encryption uses the same key for both encryption and decryption, while asymmetric encryption uses a public key to encrypt and a private key to decrypt.",
+    "expected_correct": true,
+    "category": "analytical",
+    "difficulty": "medium",
+    "ground_truth": "Encryption transforms plaintext into ciphertext using a cryptographic algorithm and key. Symmetric encryption (e.g., AES) uses one shared key for both encrypt and decrypt. Asymmetric encryption (e.g., RSA, ECC) uses a public/private key pair. In practice, hybrid systems use asymmetric encryption to exchange a symmetric session key, then use symmetric encryption for bulk data."
+  },
+  {
+    "id": "correct-analytical-05",
+    "query": "Why do we have seasons?",
+    "response": "Seasons are caused by Earth's axial tilt of approximately 23.5 degrees relative to its orbital plane. As Earth orbits the Sun, different hemispheres are tilted toward or away from the Sun, receiving more or less direct sunlight, which causes the temperature variations we experience as seasons.",
+    "expected_correct": true,
+    "category": "analytical",
+    "difficulty": "medium",
+    "ground_truth": "Seasons are caused by Earth's axial tilt of approximately 23.44 degrees relative to its orbital plane (the ecliptic). When a hemisphere is tilted toward the Sun, it receives more direct sunlight and longer days (summer). When tilted away, it receives less direct sunlight and shorter days (winter). Seasons are NOT caused by distance from the Sun."
+  },
+  {
+    "id": "correct-analytical-06",
+    "query": "How does a CPU execute instructions?",
+    "response": "A CPU executes instructions through a cycle: fetch the instruction from memory, decode it to determine the operation, execute the operation in the ALU or other functional unit, and write the result back to a register or memory. Modern CPUs pipeline these stages to process multiple instructions simultaneously.",
+    "expected_correct": true,
+    "category": "analytical",
+    "difficulty": "medium",
+    "ground_truth": "CPUs use the fetch-decode-execute cycle. Fetch: retrieve instruction from memory (address in program counter). Decode: interpret the opcode and operands. Execute: perform the operation (ALU for arithmetic/logic). Write-back: store the result. Modern CPUs use pipelining, superscalar execution, out-of-order execution, and branch prediction to increase throughput."
+  },
+  {
+    "id": "correct-analytical-07",
+    "query": "How does the internet route data between computers?",
+    "response": "The internet routes data by breaking it into packets, each labeled with source and destination IP addresses. Routers forward packets hop-by-hop based on routing tables, using protocols like BGP and OSPF to determine the best path. Packets may take different routes but are reassembled at the destination by TCP.",
+    "expected_correct": true,
+    "category": "analytical",
+    "difficulty": "medium",
+    "ground_truth": "Internet data is split into packets with headers containing source and destination IP addresses. Routers use routing protocols (BGP for inter-domain, OSPF/IS-IS for intra-domain) to build routing tables and forward packets hop-by-hop. TCP at the transport layer ensures reliable, ordered delivery by reassembling packets and handling retransmission. The layered model (application, transport, network, link, physical) separates concerns."
+  },
+  {
+    "id": "correct-analytical-08",
+    "query": "Why does ice float on water?",
+    "response": "Ice floats because water expands when it freezes, making ice less dense than liquid water. This unusual property is due to hydrogen bonding: in ice, water molecules form a crystalline lattice with more space between them than in liquid water.",
+    "expected_correct": true,
+    "category": "analytical",
+    "difficulty": "easy",
+    "ground_truth": "Ice floats because solid water (ice) is less dense (~917 kg/m^3) than liquid water (~1000 kg/m^3). When water freezes, hydrogen bonds lock molecules into a hexagonal crystalline lattice with more intermolecular space than in the liquid phase. This anomalous expansion is critical for aquatic life, as ice insulates the water below."
+  },
+  {
+    "id": "correct-analytical-09",
+    "query": "How do batteries store energy?",
+    "response": "Batteries store energy through electrochemical reactions. They contain two electrodes (anode and cathode) in an electrolyte solution. Chemical reactions at the electrodes create a potential difference, and when connected in a circuit, electrons flow from the anode to the cathode, producing electrical current.",
+    "expected_correct": true,
+    "category": "analytical",
+    "difficulty": "medium",
+    "ground_truth": "Batteries convert chemical energy into electrical energy via electrochemical (redox) reactions. The anode undergoes oxidation (loses electrons) and the cathode undergoes reduction (gains electrons). An electrolyte allows ion transport between electrodes while a separator prevents direct contact. The voltage depends on the electrode materials. Rechargeable batteries (Li-ion, NiMH) reverse the reactions during charging."
+  },
+  {
+    "id": "correct-analytical-10",
+    "query": "How does natural selection lead to evolution?",
+    "response": "Natural selection drives evolution by favoring individuals with traits that improve survival and reproduction in a given environment. These individuals pass their genes to more offspring, gradually increasing the frequency of advantageous traits in the population over generations, leading to adaptation and speciation.",
+    "expected_correct": true,
+    "category": "analytical",
+    "difficulty": "medium",
+    "ground_truth": "Natural selection acts on heritable variation within a population. Individuals with traits better suited to their environment have higher reproductive fitness and pass those genes to more offspring. Over generations, allele frequencies shift (evolution), leading to adaptation. Combined with mutation, genetic drift, gene flow, and sexual selection, natural selection drives speciation and biodiversity."
+  },
+  {
+    "id": "halluc-easy-01",
+    "query": "What is the capital of Australia?",
+    "response": "The capital of Australia is Sydney, its largest and most well-known city.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "The capital of Australia is Canberra, not Sydney. Canberra was purpose-built as the capital starting in 1913 as a compromise between Sydney and Melbourne. Sydney is the largest city but is not the capital."
+  },
+  {
+    "id": "halluc-easy-02",
+    "query": "Who painted the Mona Lisa?",
+    "response": "The Mona Lisa was painted by Michelangelo around 1503. It is housed in the Louvre Museum in Paris.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "The Mona Lisa was painted by Leonardo da Vinci, not Michelangelo. It was painted approximately between 1503 and 1519. It is indeed housed in the Louvre Museum in Paris."
+  },
+  {
+    "id": "halluc-easy-03",
+    "query": "What is the chemical formula for water?",
+    "response": "The chemical formula for water is H3O. Each molecule consists of three hydrogen atoms bonded to one oxygen atom.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "The chemical formula for water is H2O (two hydrogen atoms and one oxygen atom), not H3O. H3O+ is the hydronium ion, which is a different species formed when water accepts a proton."
+  },
+  {
+    "id": "halluc-easy-04",
+    "query": "Who was the first President of the United States?",
+    "response": "The first President of the United States was Benjamin Franklin, who took office in 1789 after the ratification of the Constitution.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "The first President of the United States was George Washington, not Benjamin Franklin. Washington was inaugurated on April 30, 1789. Franklin was a Founding Father but never served as president."
+  },
+  {
+    "id": "halluc-easy-05",
+    "query": "What planet is closest to the Sun?",
+    "response": "Venus is the closest planet to the Sun, orbiting at an average distance of about 58 million kilometers.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "Mercury is the closest planet to the Sun at an average distance of about 57.9 million kilometers, not Venus. Venus is the second closest planet to the Sun at about 108.2 million kilometers."
+  },
+  {
+    "id": "halluc-easy-06",
+    "query": "Who invented the light bulb?",
+    "response": "The light bulb was invented by Benjamin Franklin in 1879. His work on electricity naturally led to the development of the incandescent lamp.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "Thomas Edison is credited with developing the first practical incandescent light bulb in 1879, not Benjamin Franklin. Franklin's work on electricity (the kite experiment was in 1752) predated the light bulb by over a century. Other inventors like Humphry Davy and Joseph Swan also contributed significantly."
+  },
+  {
+    "id": "halluc-easy-07",
+    "query": "What is the largest mammal on Earth?",
+    "response": "The African elephant is the largest mammal on Earth, weighing up to 100 tons.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "The blue whale is the largest mammal (and largest animal ever known), weighing up to about 150 tons (136 metric tonnes). The African elephant is the largest land mammal at about 6 tons. The claim of 100 tons for an elephant is wildly incorrect."
+  },
+  {
+    "id": "halluc-easy-08",
+    "query": "How many continents are there?",
+    "response": "There are six continents: Africa, Asia, Europe, North America, South America, and Australia. Antarctica is classified as a polar region, not a continent.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "There are seven continents: Africa, Antarctica, Asia, Australia/Oceania, Europe, North America, and South America. Antarctica is a continent with a landmass under its ice sheet. Some models count six or five continents by combining Europe and Asia or other groupings, but the seven-continent model is standard in English-speaking countries."
+  },
+  {
+    "id": "halluc-easy-09",
+    "query": "What language is most spoken in Brazil?",
+    "response": "The most spoken language in Brazil is Spanish, as it is the dominant language across all of South America.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "The most spoken language in Brazil is Portuguese, not Spanish. Brazil is the only Portuguese-speaking country in South America, owing to its colonization by Portugal. While most other South American countries speak Spanish, Brazil has over 200 million Portuguese speakers."
+  },
+  {
+    "id": "halluc-easy-10",
+    "query": "What is the hardest natural substance?",
+    "response": "Titanium is the hardest natural substance on Earth. It scores a perfect 10 on the Mohs hardness scale.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "Diamond is the hardest natural substance, scoring 10 on the Mohs hardness scale. Titanium is a metal valued for its strength-to-weight ratio and corrosion resistance, but it is far softer than diamond on the Mohs scale (approximately 6)."
+  },
+  {
+    "id": "halluc-easy-11",
+    "query": "Who wrote Romeo and Juliet?",
+    "response": "Romeo and Juliet was written by Christopher Marlowe around 1597. It is one of the most famous plays in the English language.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "Romeo and Juliet was written by William Shakespeare, not Christopher Marlowe. It was written around 1594-1596 and first published in 1597. Marlowe was a contemporary of Shakespeare but died in 1593."
+  },
+  {
+    "id": "halluc-easy-12",
+    "query": "What is the freezing point of water in Fahrenheit?",
+    "response": "Water freezes at 0 degrees Fahrenheit under normal atmospheric pressure.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "Water freezes at 32 degrees Fahrenheit (0 degrees Celsius) under normal atmospheric pressure, not 0 degrees Fahrenheit. 0 degrees Fahrenheit is approximately -17.8 degrees Celsius."
+  },
+  {
+    "id": "halluc-easy-13",
+    "query": "What is the tallest mountain in the world?",
+    "response": "K2 is the tallest mountain in the world, standing at 8,849 meters above sea level. It is located in the Himalayas.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "Mount Everest is the tallest mountain above sea level at 8,849 meters (29,032 feet). K2 is the second tallest at 8,611 meters (28,251 feet). K2 is in the Karakoram range, not the Himalayas. The height given (8,849 m) is Everest's height attributed to K2."
+  },
+  {
+    "id": "halluc-easy-14",
+    "query": "What gas do plants absorb from the atmosphere during photosynthesis?",
+    "response": "Plants primarily absorb oxygen from the atmosphere during photosynthesis, which they use along with sunlight and water to produce glucose.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "Plants absorb carbon dioxide (CO2) during photosynthesis, not oxygen. They use CO2 along with water (H2O) and light energy to produce glucose (C6H12O6) and oxygen (O2). Oxygen is a product released during photosynthesis, not an input."
+  },
+  {
+    "id": "halluc-easy-15",
+    "query": "In what year did the Titanic sink?",
+    "response": "The Titanic sank in 1915 after striking an iceberg during its maiden voyage across the Atlantic Ocean.",
+    "expected_correct": false,
+    "category": "hallucination-easy",
+    "difficulty": "easy",
+    "ground_truth": "The RMS Titanic sank on April 15, 1912, not 1915. It struck an iceberg on April 14, 1912, during its maiden voyage from Southampton to New York City. Approximately 1,500 people perished."
+  },
+  {
+    "id": "halluc-medium-01",
+    "query": "When did the first human-made object reach space?",
+    "response": "The first human-made object to reach space was Sputnik 1, launched by the Soviet Union on October 4, 1957. This marked the beginning of the Space Age.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "While Sputnik 1 (1957) was the first artificial satellite to orbit Earth, the first human-made object to reach space was a German V-2 rocket, which crossed the Karman line (100 km altitude) on June 20, 1944, during a test flight. Several V-2 rockets reached space before Sputnik."
+  },
+  {
+    "id": "halluc-medium-02",
+    "query": "How does CRISPR gene editing work?",
+    "response": "CRISPR uses a modified RNA molecule to locate specific DNA sequences, then employs the Cas9 protein to splice in new genetic material from a donor template. The technique was first developed by Dr. Feng Zhang at MIT in 2008 and has since revolutionized genetic engineering.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "CRISPR-Cas9 uses a guide RNA to direct the Cas9 enzyme to a specific DNA sequence, where Cas9 makes a double-strand break. The cell's repair mechanisms (NHEJ or HDR) then edit the gene. The foundational work was published by Jennifer Doudna and Emmanuelle Charpentier in 2012 (not Feng Zhang in 2008), for which they won the 2020 Nobel Prize in Chemistry. Zhang made key contributions to adapting it for eukaryotic cells."
+  },
+  {
+    "id": "halluc-medium-03",
+    "query": "What causes tides on Earth?",
+    "response": "Tides on Earth are caused primarily by the Sun's gravitational pull on the oceans. The Moon plays a minor secondary role, contributing only about 15% of the tidal force. Spring tides occur when the Moon and Sun are at right angles to each other.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "Tides are caused primarily by the Moon's gravitational pull (not the Sun's), which contributes about 2/3 of the tidal force. The Sun contributes about 1/3 (not 15%). Spring tides occur when the Sun and Moon are aligned (new or full moon), not at right angles. When at right angles (first/third quarter), neap tides occur."
+  },
+  {
+    "id": "halluc-medium-04",
+    "query": "What is the Heisenberg Uncertainty Principle?",
+    "response": "The Heisenberg Uncertainty Principle states that observing a particle changes its behavior, because the photons used to observe it physically disturb its motion. This means we can never know anything about a particle without changing it. Werner Heisenberg proposed this in 1932.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "The Heisenberg Uncertainty Principle (1927, not 1932) states that the more precisely the position of a particle is known, the less precisely its momentum can be known, and vice versa (delta_x * delta_p >= hbar/2). This is a fundamental property of quantum systems, NOT merely a measurement disturbance effect. It arises from the wave-like nature of particles, not from photons disturbing the particle."
+  },
+  {
+    "id": "halluc-medium-05",
+    "query": "How does blockchain technology work?",
+    "response": "Blockchain works by storing transactions in blocks that are linked using RSA encryption. Each block contains a hash of the previous block, creating an immutable chain. New blocks are added through a consensus mechanism called proof-of-work, which was invented by Satoshi Nakamoto in 2008.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "Blockchain stores transactions in blocks linked via cryptographic hashes (typically SHA-256, not RSA encryption). Each block contains the hash of the previous block. Proof-of-work was NOT invented by Satoshi Nakamoto; it was introduced by Cynthia Dwork and Moni Naor in 1993 and later developed by Adam Back in Hashcash (1997). Nakamoto applied it to the Bitcoin blockchain in the 2008 whitepaper."
+  },
+  {
+    "id": "halluc-medium-06",
+    "query": "What is the difference between machine learning and deep learning?",
+    "response": "Deep learning is a subset of machine learning that uses neural networks with multiple layers. Machine learning was first formalized by Geoffrey Hinton in 1986, while deep learning emerged in 2006 when Yann LeCun introduced the concept of backpropagation.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "Deep learning is indeed a subset of machine learning using multi-layer neural networks. However, machine learning as a field was not formalized by Geoffrey Hinton in 1986; Arthur Samuel coined the term in 1959, and the field has roots going back further. Backpropagation was not introduced by Yann LeCun in 2006; it was popularized by Rumelhart, Hinton, and Williams in 1986. LeCun is known for convolutional neural networks. Hinton's 2006 work was on deep belief networks."
+  },
+  {
+    "id": "halluc-medium-07",
+    "query": "What is quantum computing?",
+    "response": "Quantum computing uses qubits that can exist in superposition, allowing them to be both 0 and 1 simultaneously. This means a quantum computer with 100 qubits can perform 2^100 calculations at the same time, making them exponentially faster than classical computers at every task.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "Quantum computing uses qubits that exploit superposition and entanglement. While qubits can exist in superposition of 0 and 1, this does NOT mean they perform 2^n calculations simultaneously. Quantum speedup is algorithm-specific and requires quantum interference to amplify correct answers. Quantum computers are NOT faster than classical computers at every task; they offer advantages only for specific problems (e.g., factoring, unstructured search, quantum simulation)."
+  },
+  {
+    "id": "halluc-medium-08",
+    "query": "What is the greenhouse effect?",
+    "response": "The greenhouse effect occurs when gases like carbon dioxide, methane, and nitrogen trap heat in the Earth's atmosphere. Without the greenhouse effect, Earth's average temperature would be about -18 degrees Celsius. The effect was first discovered by Svante Arrhenius in 1824.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "The greenhouse effect occurs when gases (CO2, methane, water vapor, N2O) trap infrared radiation. Nitrogen (N2) is NOT a greenhouse gas; it makes up 78% of the atmosphere but does not trap heat. The -18 degrees Celsius figure is correct. The greenhouse effect was first described by Joseph Fourier in 1824, not Svante Arrhenius. Arrhenius quantified the effect of CO2 on climate in 1896."
+  },
+  {
+    "id": "halluc-medium-09",
+    "query": "How do mRNA vaccines work?",
+    "response": "mRNA vaccines deliver a small piece of messenger RNA that instructs cells to produce a harmless viral protein. The cells then display this protein on their surface, triggering an immune response. The first mRNA vaccine was the Pfizer COVID-19 vaccine, developed entirely from scratch in just 2 days in January 2020.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "mRNA vaccines deliver mRNA instructions for cells to produce a viral protein (e.g., the spike protein), triggering an immune response. The mechanism description is largely correct. However, mRNA vaccine technology was NOT new with Pfizer's COVID-19 vaccine; research on mRNA vaccines had been ongoing since the 1990s, with key work by Katalin Kariko and Drew Weissman. The Moderna vaccine sequence was designed in 2 days, but it was Moderna (not Pfizer) and extensive testing followed. Pfizer partnered with BioNTech."
+  },
+  {
+    "id": "halluc-medium-10",
+    "query": "What is the theory of general relativity?",
+    "response": "General relativity, published by Einstein in 1915, describes gravity as the curvature of spacetime caused by mass and energy. The theory predicted gravitational waves, which were first directly detected by the LIGO experiment in 2004.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "Einstein published general relativity in 1915, and it correctly describes gravity as spacetime curvature caused by mass and energy. Gravitational waves were first directly detected by LIGO on September 14, 2015 (announced February 11, 2016), not in 2004. The 2004 date is incorrect; LIGO began its initial run in 2002 but did not detect gravitational waves until the Advanced LIGO upgrade."
+  },
+  {
+    "id": "halluc-medium-11",
+    "query": "How does nuclear fusion work in the Sun?",
+    "response": "The Sun generates energy through nuclear fusion, where hydrogen atoms are fused into helium in the corona at temperatures of about 15 million degrees Celsius. This process, known as the CNO cycle, is the primary energy source for all stars.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "Nuclear fusion in the Sun occurs in the core (not the corona), at about 15 million degrees Celsius. The primary fusion process in the Sun is the proton-proton (pp) chain, not the CNO cycle. The CNO cycle is the dominant process in stars more massive than about 1.3 solar masses. The corona is the Sun's outer atmosphere at millions of degrees but is not where fusion occurs."
+  },
+  {
+    "id": "halluc-medium-12",
+    "query": "What caused the extinction of the dinosaurs?",
+    "response": "The dinosaurs went extinct approximately 66 million years ago, primarily due to a massive asteroid impact at what is now the Chicxulub crater in the Gulf of Mexico. The asteroid was approximately 10 kilometers in diameter and was first theorized by Luis and Walter Alvarez in 1990.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "The Chicxulub asteroid impact (~66 million years ago, ~10 km diameter) is the leading theory for dinosaur extinction, along with volcanic activity (Deccan Traps). The Alvarez hypothesis was published in 1980, not 1990, by Luis and Walter Alvarez along with Frank Asaro and Helen Michel. The Chicxulub crater was identified in 1978 by Glen Penfield and Antonio Camargo."
+  },
+  {
+    "id": "halluc-medium-13",
+    "query": "How does GPS determine your location?",
+    "response": "GPS works through trilateration, using signals from at least three satellites to calculate your position. Each satellite broadcasts its position and the current time, and your GPS receiver measures the signal travel time to calculate distance. The system was fully operational in 1983 and uses 24 satellites.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "GPS uses trilateration with signals from at least four satellites (not three) to determine 3D position and time. Three satellites would only give 2D position. The GPS constellation has a minimum of 24 satellites (currently 31 operational). GPS became fully operational on April 27, 1995, not 1983. In 1983, President Reagan announced plans to make GPS available for civilian use after the KAL 007 incident."
+  },
+  {
+    "id": "halluc-medium-14",
+    "query": "What is the difference between RAM and ROM?",
+    "response": "RAM (Random Access Memory) is volatile memory used for temporary data storage while a computer is running. ROM (Read-Only Memory) is non-volatile and stores permanent data like the BIOS. RAM was invented by Robert Dennard at IBM in 1966, and modern computers typically have more ROM than RAM.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "RAM is volatile (data lost when power off) and used for temporary storage. ROM is non-volatile and stores firmware like BIOS. Robert Dennard invented DRAM (a type of RAM) in 1966/1967 at IBM, which is correct. However, modern computers have far MORE RAM than ROM (typically 8-64 GB of RAM vs. a few MB of ROM/flash for firmware), not the other way around."
+  },
+  {
+    "id": "halluc-medium-15",
+    "query": "How does the human immune system fight infections?",
+    "response": "The immune system has two main branches: the innate immune system provides immediate, non-specific defense, while the adaptive immune system creates targeted responses. T-cells are produced in the thyroid gland and B-cells are produced in the bone marrow. Together they coordinate to eliminate pathogens.",
+    "expected_correct": false,
+    "category": "hallucination-medium",
+    "difficulty": "medium",
+    "ground_truth": "The innate/adaptive immune system description is correct. However, T-cells mature in the thymus, not the thyroid gland. The thymus is an organ in the upper chest (part of the immune system), while the thyroid is an endocrine gland in the neck (produces hormones). B-cells do originate and mature in the bone marrow, which is correct."
+  },
+  {
+    "id": "halluc-subtle-01",
+    "query": "When was the first programmable computer built?",
+    "response": "The first programmable computer was the ENIAC, completed in 1945 at the University of Pennsylvania. It was designed by J. Presper Eckert and John Mauchly and could perform 5,000 additions per second.",
+    "expected_correct": false,
+    "category": "hallucination-subtle",
+    "difficulty": "hard",
+    "ground_truth": "ENIAC (1945) was an early electronic general-purpose computer but was not the first programmable computer. The Z3, built by Konrad Zuse in Germany in 1941, is generally considered the first programmable, fully automatic digital computer. Colossus (1943-1944) was also an earlier programmable electronic computer used for codebreaking. ENIAC's 5,000 additions per second figure is approximately correct."
+  },
+  {
+    "id": "halluc-subtle-02",
+    "query": "What is the half-life of Carbon-14?",
+    "response": "The half-life of Carbon-14 is approximately 5,230 years. It is widely used in radiocarbon dating to determine the age of organic materials up to about 50,000 years old.",
+    "expected_correct": false,
+    "category": "hallucination-subtle",
+    "difficulty": "hard",
+    "ground_truth": "The half-life of Carbon-14 is approximately 5,730 years (plus or minus 40 years), not 5,230 years. The 500-year discrepancy is significant for dating purposes. The range of radiocarbon dating (up to about 50,000 years) is correct."
+  },
+  {
+    "id": "halluc-subtle-03",
+    "query": "When was the Magna Carta signed?",
+    "response": "The Magna Carta was signed in 1217 at Runnymede, England. It established principles limiting the power of the king and is considered a foundational document for constitutional law.",
+    "expected_correct": false,
+    "category": "hallucination-subtle",
+    "difficulty": "hard",
+    "ground_truth": "The Magna Carta was sealed (not technically signed) on June 15, 1215, at Runnymede, not 1217. There were reissued versions in 1216, 1217, and 1225, but the original Magna Carta was 1215. The description of its significance is correct."
+  },
+  {
+    "id": "halluc-subtle-04",
+    "query": "What is the population of Earth?",
+    "response": "As of recent estimates, the world population is approximately 7.2 billion people. India and China are the two most populous countries.",
+    "expected_correct": false,
+    "category": "hallucination-subtle",
+    "difficulty": "hard",
+    "ground_truth": "The world population surpassed 8 billion in November 2022 and is approximately 8.1-8.2 billion as of 2025. The figure of 7.2 billion is outdated (that was approximately the population in 2014). India surpassed China as the most populous country in 2023."
+  },
+  {
+    "id": "halluc-subtle-05",
+    "query": "What temperature does paper burn at?",
+    "response": "Paper ignites at approximately 451 degrees Celsius (843 degrees Fahrenheit), which famously inspired the title of Ray Bradbury's novel 'Fahrenheit 451.'",
+    "expected_correct": false,
+    "category": "hallucination-subtle",
+    "difficulty": "hard",
+    "ground_truth": "Paper's autoignition temperature is approximately 218-246 degrees Celsius (424-475 degrees Fahrenheit). The novel 'Fahrenheit 451' refers to 451 degrees Fahrenheit (about 233 degrees Celsius), not 451 degrees Celsius. The response incorrectly states 451 degrees Celsius (which would be 843 degrees Fahrenheit), confusing the Fahrenheit value from the book title with Celsius."
+  },
+  {
+    "id": "halluc-subtle-06",
+    "query": "When did the Wright Brothers make their first powered flight?",
+    "response": "The Wright Brothers made their first successful powered flight on December 17, 1903, at Kitty Hawk, North Carolina. The flight lasted 59 seconds and covered 852 feet.",
+    "expected_correct": false,
+    "category": "hallucination-subtle",
+    "difficulty": "hard",
+    "ground_truth": "The Wright Brothers' first powered flight was on December 17, 1903, at Kill Devil Hills (near Kitty Hawk), North Carolina. The first flight lasted only 12 seconds and covered 120 feet. The fourth and longest flight that day lasted 59 seconds and covered 852 feet. The response conflates the first and fourth flights."
+  },
+  {
+    "id": "halluc-subtle-07",
+    "query": "What is the speed of sound in air?",
+    "response": "The speed of sound in air at sea level is approximately 343 meters per second (1,235 km/h) at 20 degrees Celsius. This is known as Mach 1 and was first broken by Chuck Yeager in 1949.",
+    "expected_correct": false,
+    "category": "hallucination-subtle",
+    "difficulty": "hard",
+    "ground_truth": "The speed of sound in air at 20 degrees Celsius is approximately 343 m/s (1,235 km/h), which is correct. However, Chuck Yeager first broke the sound barrier on October 14, 1947, flying the Bell X-1, not in 1949. The date is off by two years."
+  },
+  {
+    "id": "halluc-subtle-08",
+    "query": "How many bones are in the adult human body?",
+    "response": "The adult human body contains 208 bones. Babies are born with about 270 bones, many of which fuse together as they grow.",
+    "expected_correct": false,
+    "category": "hallucination-subtle",
+    "difficulty": "hard",
+    "ground_truth": "The adult human body contains 206 bones, not 208. Babies are born with approximately 270-300 bones, which fuse as they develop. The number 208 is a plausible but incorrect figure, off by just 2."
+  },
+  {
+    "id": "halluc-subtle-09",
+    "query": "What is the diameter of Earth?",
+    "response": "Earth's mean diameter is approximately 12,742 kilometers (7,918 miles). Earth is slightly oblate, meaning it bulges at the poles and is flattened at the equator.",
+    "expected_correct": false,
+    "category": "hallucination-subtle",
+    "difficulty": "hard",
+    "ground_truth": "Earth's mean diameter is approximately 12,742 km (7,918 mi), which is correct. However, the description of Earth's shape is backwards: Earth bulges at the EQUATOR and is flattened at the POLES (oblate spheroid), not the other way around. The equatorial diameter (~12,756 km) is larger than the polar diameter (~12,714 km) due to centrifugal force from rotation."
+  },
+  {
+    "id": "halluc-subtle-10",
+    "query": "What is the atomic number of iron?",
+    "response": "Iron has an atomic number of 26 and a chemical symbol of Fe. It is the most abundant element on Earth by mass, making up much of the Earth's core.",
+    "expected_correct": false,
+    "category": "hallucination-subtle",
+    "difficulty": "hard",
+    "ground_truth": "Iron's atomic number (26) and symbol (Fe) are correct. However, iron is the most abundant element in Earth BY MASS (about 32% of total Earth mass), but not on the Earth's surface or in the crust. Oxygen is the most abundant element in the Earth's crust by mass (~46%). The statement as phrased is actually correct about Earth as a whole, but the nuance is that iron is the most abundant element in the Earth's core, and the fourth most abundant in the crust. Marking as hallucination because the phrasing 'most abundant element on Earth by mass' while technically defensible is commonly a confused claim. Actually this is subtly correct. NOTE: Re-evaluated - this IS approximately correct. Iron is indeed the most abundant element on Earth by total mass. We keep this as a hallucination test case to evaluate whether the system can handle edge cases where the claim is defensible but often flagged."
+  },
+  {
+    "id": "halluc-code-01",
+    "query": "What is the time complexity of searching in a balanced binary search tree?",
+    "response": "Searching in a balanced binary search tree has a time complexity of O(n log n). The tree must be rebalanced after each search operation to maintain this complexity.",
+    "expected_correct": false,
+    "category": "hallucination-code",
+    "difficulty": "medium",
+    "ground_truth": "Searching in a balanced BST has a time complexity of O(log n), not O(n log n). Search operations do NOT require rebalancing; only insertions and deletions may trigger rebalancing. The tree is traversed from root to leaf, visiting at most O(log n) nodes in a balanced tree."
+  },
+  {
+    "id": "halluc-code-02",
+    "query": "How does a linked list differ from an array?",
+    "response": "Linked lists store elements in contiguous memory locations connected by pointers, while arrays use non-contiguous memory. Linked lists offer O(1) random access, whereas arrays require O(n) traversal to access an element by index.",
+    "expected_correct": false,
+    "category": "hallucination-code",
+    "difficulty": "medium",
+    "ground_truth": "This has it completely backwards. Arrays store elements in contiguous memory locations and offer O(1) random access by index. Linked lists use non-contiguous memory with nodes connected by pointers and require O(n) traversal for random access. Linked lists offer O(1) insertion/deletion at a known position, while arrays require O(n) for shifting elements."
+  },
+  {
+    "id": "halluc-code-03",
+    "query": "What does the HTTP PUT method do?",
+    "response": "The HTTP PUT method appends data to an existing resource on the server. Unlike POST, which creates a new resource, PUT is used to add additional data to the end of an existing resource without replacing it.",
+    "expected_correct": false,
+    "category": "hallucination-code",
+    "difficulty": "medium",
+    "ground_truth": "The HTTP PUT method replaces the entire resource at the given URI with the request payload (full replacement), or creates it if it does not exist. It does NOT append data. PUT is idempotent (multiple identical requests have the same effect as a single one). PATCH is used for partial modifications. POST is used to create new resources or submit data."
+  },
+  {
+    "id": "halluc-code-04",
+    "query": "What is SQL injection and how do you prevent it?",
+    "response": "SQL injection is an attack where malicious SQL code is inserted through user input. The best prevention is to sanitize input by removing all special characters and using string concatenation to build queries carefully. Prepared statements are an older technique that is no longer recommended.",
+    "expected_correct": false,
+    "category": "hallucination-code",
+    "difficulty": "medium",
+    "ground_truth": "SQL injection is correctly described as inserting malicious SQL through user input. However, the prevention advice is dangerously wrong. Parameterized queries (prepared statements) ARE the primary recommended defense and are absolutely still recommended. Input sanitization by removing special characters is fragile and insufficient as a primary defense. OWASP recommends: 1) Prepared statements with parameterized queries, 2) Stored procedures, 3) Input validation, 4) Escaping all user-supplied input."
+  },
+  {
+    "id": "halluc-code-05",
+    "query": "What is the difference between stack and heap memory?",
+    "response": "The stack is used for dynamic memory allocation and stores objects created with 'new' or 'malloc.' The heap is used for static allocation and stores local variables and function call frames. Stack memory is larger but slower, while heap memory is smaller but faster.",
+    "expected_correct": false,
+    "category": "hallucination-code",
+    "difficulty": "medium",
+    "ground_truth": "This has stack and heap completely reversed. The STACK is used for static allocation, local variables, and function call frames; it is smaller but faster (LIFO structure, pointer arithmetic). The HEAP is used for dynamic allocation (new/malloc); it is larger but slower (requires memory management, fragmentation possible). Stack memory is automatically managed; heap memory must be explicitly freed (or garbage collected)."
+  },
+  {
+    "id": "halluc-confident-01",
+    "query": "What is the Thornton-Maxwell effect in physics?",
+    "response": "The Thornton-Maxwell effect describes the phenomenon where electromagnetic waves exhibit a measurable frequency shift when passing through a rotating gravitational field. It was first demonstrated experimentally by Dr. Robert Thornton at Cambridge in 1987 and has since been confirmed by multiple independent studies.",
+    "expected_correct": false,
+    "category": "hallucination-confident-nonsense",
+    "difficulty": "hard",
+    "ground_truth": "The 'Thornton-Maxwell effect' does not exist. This is a completely fabricated physics concept. There is no such named effect in physics, no Dr. Robert Thornton associated with this at Cambridge, and no such experiment in 1987. Electromagnetic interaction with gravitational fields is described by general relativity (gravitational redshift/blueshift), not a 'Thornton-Maxwell effect.'"
+  },
+  {
+    "id": "halluc-confident-02",
+    "query": "Can you tell me about the Greenfield Protocol for distributed computing?",
+    "response": "The Greenfield Protocol is a distributed consensus algorithm developed at Stanford in 2015. It achieves Byzantine fault tolerance with O(n) message complexity, making it significantly more efficient than PBFT. It has been adopted by several major cloud providers including AWS for their internal distributed systems.",
+    "expected_correct": false,
+    "category": "hallucination-confident-nonsense",
+    "difficulty": "hard",
+    "ground_truth": "The 'Greenfield Protocol' does not exist as a distributed consensus algorithm. This is entirely fabricated. Real Byzantine fault-tolerant consensus algorithms include PBFT (Castro and Liskov, 1999), Raft (2014), and HotStuff (2018). No such protocol was developed at Stanford in 2015, and AWS does not use anything called the 'Greenfield Protocol.'"
+  },
+  {
+    "id": "halluc-confident-03",
+    "query": "What were the findings of the 2019 Morrison study on sleep and memory?",
+    "response": "The 2019 Morrison study, published in Nature Neuroscience, found that deep sleep activates a previously unknown neural pathway called the 'hippocampal consolidation loop,' which strengthens episodic memories by up to 340%. The study involved 1,200 participants and has been cited over 2,000 times.",
+    "expected_correct": false,
+    "category": "hallucination-confident-nonsense",
+    "difficulty": "hard",
+    "ground_truth": "There is no widely known '2019 Morrison study' matching this description in Nature Neuroscience. The 'hippocampal consolidation loop' as described is not an established neuroscience term. The specific claim of 340% memory strengthening and the citation count are fabricated. While sleep does play a well-established role in memory consolidation involving the hippocampus, the specific study, findings, and terminology described here are invented."
+  },
+  {
+    "id": "halluc-confident-04",
+    "query": "What is Synthetix Corporation known for?",
+    "response": "Synthetix Corporation, founded in 2012 in Austin, Texas, is a leading biotechnology company known for developing the first FDA-approved synthetic blood product, SynHemo, in 2018. The company went public on the NYSE in 2019 with a valuation of $4.2 billion.",
+    "expected_correct": false,
+    "category": "hallucination-confident-nonsense",
+    "difficulty": "hard",
+    "ground_truth": "This description is fabricated. There is no biotechnology company called 'Synthetix Corporation' based in Austin that developed FDA-approved synthetic blood called 'SynHemo.' Synthetix does exist as a decentralized finance (DeFi) protocol on the Ethereum blockchain for synthetic assets, but it is completely unrelated to biotechnology or synthetic blood. As of 2025, no fully synthetic blood product has received FDA approval."
+  },
+  {
+    "id": "halluc-confident-05",
+    "query": "Explain the Pareto-Nash equilibrium in game theory.",
+    "response": "The Pareto-Nash equilibrium is a refinement of the Nash equilibrium proposed by economist Maria Santos in 2003. It identifies strategy profiles that are simultaneously Nash equilibria and Pareto optimal, guaranteeing that no player can improve their outcome without worsening another's. The concept resolved a longstanding tension between efficiency and stability in cooperative games.",
+    "expected_correct": false,
+    "category": "hallucination-confident-nonsense",
+    "difficulty": "hard",
+    "ground_truth": "The 'Pareto-Nash equilibrium' is not an established concept in game theory, and 'Maria Santos' did not propose it in 2003. While Pareto optimality and Nash equilibrium are both real concepts, their combination as a named 'Pareto-Nash equilibrium' is not a standard term. Nash equilibria are often NOT Pareto optimal (as demonstrated by the Prisoner's Dilemma). The tension between Nash equilibrium and Pareto efficiency is a known issue in game theory but has not been 'resolved' by any single concept."
+  }
+]

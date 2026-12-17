@@ -1,0 +1,3772 @@
+openapi: 3.1.0
+info:
+  title: RigRun API
+  version: 0.2.0
+  description: |
+    DoD IL5-compliant AI chat assistant API. OpenAI-compatible chat completions with
+    intelligent routing, multi-tier authentication, and 44 NIST 800-53 security controls.
+
+    ## Features
+    - OpenAI-compatible chat completions API
+    - Intelligent routing between local and cloud models
+    - Multi-tier authentication (JWT + API keys)
+    - Conversation and message management
+    - File upload/download capabilities
+    - Security audit logging and compliance tracking
+    - MFA support for authentication
+
+    ## Security
+    This API implements 44 NIST 800-53 Rev 5 controls for DoD IL5 compliance.
+    All endpoints (except public health/version) require authentication via Bearer token or API key.
+  license:
+    name: LicenseRef-Proprietary
+    url: https://thornveil.ai/license
+  contact:
+    name: Thornveil LLC
+    url: https://rigrun.com
+
+servers:
+  - url: http://127.0.0.1:8787
+    description: Local development
+  - url: https://api.rigrun.com
+    description: Production
+
+security:
+  - bearerAuth: []
+  - apiKeyAuth: []
+
+tags:
+  - name: Chat
+    description: Chat completion endpoints (OpenAI-compatible)
+  - name: Conversations
+    description: Conversation management
+  - name: Messages
+    description: Message operations within conversations
+  - name: Models
+    description: Model information and management
+  - name: Auth
+    description: Authentication and API key management
+  - name: Files
+    description: File upload and download
+  - name: Routing
+    description: Intelligent routing decisions and analytics
+  - name: Tools
+    description: Tool execution and schemas
+  - name: Config
+    description: Configuration management
+  - name: Sessions
+    description: Session management
+  - name: Security
+    description: Security, audit, and compliance endpoints
+  - name: System
+    description: System health and information
+  - name: Skills
+    description: Reusable skill prompts that can be attached to conversations
+
+paths:
+  # ========== CHAT ENDPOINTS ==========
+  /v1/chat/completions:
+    post:
+      operationId: createChatCompletion
+      tags: [Chat]
+      summary: Create chat completion
+      description: |
+        OpenAI-compatible chat completion endpoint. Supports streaming and non-streaming modes.
+        Intelligently routes requests to local (Ollama) or cloud (Claude/GPT-4) models based on
+        query complexity, classification, and cost constraints.
+
+        Supports Server-Sent Events (SSE) streaming when `stream: true`.
+      x-nist-controls: [AC-3, AC-4, SI-10, SC-7, SC-8]
+      x-status: existing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatCompletionRequest'
+            examples:
+              simple:
+                summary: Simple non-streaming request
+                value:
+                  model: auto
+                  messages:
+                    - role: user
+                      content: What is the capital of France?
+                  temperature: 0.7
+                  max_tokens: 1000
+              streaming:
+                summary: Streaming request with conversation
+                value:
+                  model: auto
+                  messages:
+                    - role: user
+                      content: Explain quantum computing
+                  stream: true
+                  conversation_id: conv_abc123
+                  temperature: 1.0
+                  max_tokens: 2000
+              with_tools:
+                summary: Request with tool definitions
+                value:
+                  model: sonnet
+                  messages:
+                    - role: user
+                      content: What's the weather in Paris?
+                  tools:
+                    - type: function
+                      function:
+                        name: get_weather
+                        description: Get current weather
+                        parameters:
+                          type: object
+                          properties:
+                            location:
+                              type: string
+                          required: [location]
+      responses:
+        '200':
+          description: Chat completion response (non-streaming)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatCompletionResponse'
+              example:
+                id: chatcmpl_xyz789
+                object: chat.completion
+                created: 1738368000
+                model: claude-3-5-sonnet-20241022
+                choices:
+                  - index: 0
+                    message:
+                      role: assistant
+                      content: Paris is the capital of France.
+                    finish_reason: stop
+                usage:
+                  prompt_tokens: 15
+                  completion_tokens: 8
+                  total_tokens: 23
+                routing:
+                  tier: cloud
+                  complexity: simple
+                  query_type: factual
+                  estimated_cost_cents: 0.12
+                  reason: Routed to cloud for accuracy
+            text/event-stream:
+              schema:
+                type: string
+                description: |
+                  Server-Sent Events stream (when stream: true).
+
+                  Event types:
+                  - message_start: Stream initialization
+                  - content_delta: Incremental content chunks
+                  - content_stop: Stream completion
+                  - tool_use: Tool execution request
+                  - error: Error during streaming
+
+                  Each event has format:
+                  ```
+                  id: <message_id>
+                  event: <event_type>
+                  data: <json_payload>
+
+                  ```
+              example: |
+                id: chatcmpl_xyz789
+                event: message_start
+                data: {"model":"claude-3-5-sonnet-20241022","role":"assistant"}
+
+                id: chatcmpl_xyz789
+                event: content_delta
+                data: {"delta":"Paris"}
+
+                id: chatcmpl_xyz789
+                event: content_delta
+                data: {"delta":" is"}
+
+                id: chatcmpl_xyz789
+                event: content_stop
+                data: {"finish_reason":"stop","usage":{"prompt_tokens":15,"completion_tokens":8,"total_tokens":23}}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/chat/completions/{message_id}/cancel:
+    post:
+      operationId: cancelChatCompletion
+      tags: [Chat]
+      summary: Cancel streaming completion
+      description: Cancel an in-progress streaming chat completion
+      x-nist-controls: [AC-3]
+      x-status: planned
+      parameters:
+        - name: message_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: ID of the message to cancel
+          example: chatcmpl_xyz789
+      responses:
+        '200':
+          description: Cancellation successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cancelled:
+                    type: boolean
+                    example: true
+                  message_id:
+                    type: string
+                    example: chatcmpl_xyz789
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/chat/completions/{conversation_id}/regenerate:
+    post:
+      operationId: regenerateResponse
+      tags: [Chat]
+      summary: Regenerate last response
+      description: Regenerate the last assistant response in a conversation
+      x-nist-controls: [AC-3]
+      x-status: planned
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Conversation ID
+          example: conv_abc123
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                temperature:
+                  type: number
+                  minimum: 0
+                  maximum: 2
+                  description: Override temperature for regeneration
+                  example: 1.2
+                model:
+                  type: string
+                  description: Override model for regeneration
+                  example: opus
+      responses:
+        '200':
+          description: Regenerated completion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatCompletionResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/chat/completions/with-tools:
+    post:
+      operationId: createChatCompletionWithTools
+      tags: [Chat]
+      summary: Create completion with tool execution
+      description: |
+        Chat completion with automatic tool execution. The API will execute tool calls
+        automatically and continue the conversation until a final response is generated.
+      x-nist-controls: [AC-3, SI-10]
+      x-status: planned
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatCompletionRequest'
+      responses:
+        '200':
+          description: Completion with tool execution results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatCompletionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== CONVERSATIONS ENDPOINTS ==========
+  /v1/conversations:
+    get:
+      operationId: listConversations
+      tags: [Conversations]
+      summary: List conversations
+      description: List all conversations for the authenticated user with pagination and sorting
+      x-nist-controls: [AC-3, AU-3, SC-28]
+      x-status: planned
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Page number
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Items per page
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [created_at, updated_at, message_count, tokens_used]
+            default: updated_at
+          description: Sort field
+        - name: order
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+          description: Sort order
+        - name: archived
+          in: query
+          schema:
+            type: boolean
+          description: Filter by archived status
+      responses:
+        '200':
+          description: Paginated conversation list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Conversation'
+              example:
+                data:
+                  - id: conv_abc123
+                    summary: Discussion about quantum computing
+                    model: claude-3-5-sonnet-20241022
+                    created_at: '2026-01-15T10:30:00Z'
+                    updated_at: '2026-01-15T11:45:00Z'
+                    message_count: 12
+                    preview: Can you explain quantum entanglement?
+                    tokens_used: 4523
+                    is_archived: false
+                pagination:
+                  page: 1
+                  per_page: 20
+                  total: 45
+                  total_pages: 3
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      operationId: createConversation
+      tags: [Conversations]
+      summary: Create conversation
+      description: Create a new conversation
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConversationRequest'
+      responses:
+        '201':
+          description: Conversation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/conversations/{id}:
+    get:
+      operationId: getConversation
+      tags: [Conversations]
+      summary: Get conversation
+      description: Get a specific conversation by ID
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Conversation ID
+          example: conv_abc123
+      responses:
+        '200':
+          description: Conversation details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    put:
+      operationId: updateConversation
+      tags: [Conversations]
+      summary: Update conversation
+      description: Update conversation metadata (summary)
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Conversation ID
+          example: conv_abc123
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateConversationRequest'
+      responses:
+        '200':
+          description: Conversation updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      operationId: deleteConversation
+      tags: [Conversations]
+      summary: Delete conversation
+      description: Permanently delete a conversation and all its messages
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Conversation ID
+          example: conv_abc123
+      responses:
+        '204':
+          description: Conversation deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/conversations/search:
+    get:
+      operationId: searchConversations
+      tags: [Conversations]
+      summary: Search conversations
+      description: Full-text search across conversation summaries and messages
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          description: Search query
+          example: quantum computing
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Conversation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/conversations/{id}/fork:
+    post:
+      operationId: forkConversation
+      tags: [Conversations]
+      summary: Fork conversation
+      description: Create a new conversation branching from a specific message
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Conversation ID to fork
+          example: conv_abc123
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForkConversationRequest'
+      responses:
+        '201':
+          description: Forked conversation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/conversations/{id}/archive:
+    post:
+      operationId: archiveConversation
+      tags: [Conversations]
+      summary: Archive conversation
+      description: Archive or unarchive a conversation
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Conversation ID
+          example: conv_abc123
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                archived:
+                  type: boolean
+                  description: Archive status to set
+                  example: true
+      responses:
+        '200':
+          description: Archive status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== MESSAGES ENDPOINTS ==========
+  /v1/conversations/{id}/messages:
+    get:
+      operationId: listMessages
+      tags: [Messages]
+      summary: List messages
+      description: List all messages in a conversation
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Conversation ID
+          example: conv_abc123
+      responses:
+        '200':
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+              example:
+                messages:
+                  - id: msg_001
+                    conversation_id: conv_abc123
+                    role: user
+                    content: What is quantum computing?
+                    created_at: '2026-01-15T10:30:00Z'
+                    token_count: 7
+                  - id: msg_002
+                    conversation_id: conv_abc123
+                    role: assistant
+                    content: Quantum computing is...
+                    created_at: '2026-01-15T10:30:15Z'
+                    token_count: 156
+                    model: claude-3-5-sonnet-20241022
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/conversations/{id}/messages/{msg_id}:
+    get:
+      operationId: getMessage
+      tags: [Messages]
+      summary: Get message
+      description: Get a specific message by ID
+      x-nist-controls: [AC-3]
+      x-status: planned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Conversation ID
+          example: conv_abc123
+        - name: msg_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Message ID
+          example: msg_001
+      responses:
+        '200':
+          description: Message details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    put:
+      operationId: updateMessage
+      tags: [Messages]
+      summary: Update message
+      description: Update message content (user messages only)
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Conversation ID
+          example: conv_abc123
+        - name: msg_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Message ID
+          example: msg_001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMessageRequest'
+      responses:
+        '200':
+          description: Message updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      operationId: deleteMessage
+      tags: [Messages]
+      summary: Delete message
+      description: Delete a message and all subsequent messages in the conversation
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Conversation ID
+          example: conv_abc123
+        - name: msg_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Message ID
+          example: msg_001
+      responses:
+        '204':
+          description: Message deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== MODELS ENDPOINTS ==========
+  /v1/models:
+    get:
+      operationId: listModels
+      tags: [Models]
+      summary: List models
+      description: List all available models (local and cloud)
+      x-nist-controls: [AC-3]
+      x-status: existing
+      responses:
+        '200':
+          description: List of available models
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  object:
+                    type: string
+                    example: list
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ModelInfo'
+              example:
+                object: list
+                data:
+                  - id: qwen3:4b
+                    name: Qwen3 4B
+                    provider: ollama
+                    capabilities:
+                      vision: false
+                      tools: true
+                      streaming: true
+                      embeddings: false
+                    context_length: 8192
+                  - id: claude-3-5-sonnet-20241022
+                    name: Claude 3.5 Sonnet
+                    provider: anthropic
+                    capabilities:
+                      vision: true
+                      tools: true
+                      streaming: true
+                      embeddings: false
+                    context_length: 200000
+                    pricing:
+                      prompt_tokens: 0.003
+                      completion_tokens: 0.015
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/models/{id}:
+    get:
+      operationId: getModel
+      tags: [Models]
+      summary: Get model details
+      description: Get detailed information about a specific model
+      x-nist-controls: [AC-3]
+      x-status: planned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Model ID
+          example: claude-3-5-sonnet-20241022
+      responses:
+        '200':
+          description: Model details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelInfo'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/models/{id}/status:
+    get:
+      operationId: getModelStatus
+      tags: [Models]
+      summary: Get model status
+      description: Get the current status of a model (ready, loading, downloading, error)
+      x-nist-controls: [AC-3]
+      x-status: planned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Model ID
+          example: qwen3:4b
+      responses:
+        '200':
+          description: Model status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelStatus'
+              example:
+                id: qwen3:4b
+                status: ready
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/models/{id}/download:
+    post:
+      operationId: downloadModel
+      tags: [Models]
+      summary: Download model
+      description: Download a model to the local Ollama instance (admin only)
+      x-nist-controls: [AC-3]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Model ID to download
+          example: qwen3:4b
+      responses:
+        '202':
+          description: Download started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelStatus'
+              example:
+                id: qwen3:4b
+                status: downloading
+                progress: 0.15
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== AUTH ENDPOINTS ==========
+  /v1/auth/login:
+    post:
+      operationId: login
+      tags: [Auth]
+      summary: User login
+      description: |
+        Authenticate with username, password, and optional MFA code.
+        Returns JWT access token and refresh token.
+      x-nist-controls: [AC-7, AC-8, IA-2, AU-3]
+      x-status: planned
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+              example:
+                access_token: <EXAMPLE_JWT_TOKEN>
+                refresh_token: <EXAMPLE_JWT_TOKEN>
+                token_type: Bearer
+                expires_in: 3600
+                scope: read write
+                user:
+                  id: user_123
+                  username: john.doe
+                  role: analyst
+                  classification_level: SECRET
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Account locked due to failed login attempts
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://rigrun.com/errors/account-locked
+                title: Account Locked
+                status: 403
+                detail: Account locked due to 5 failed login attempts
+                instance: /v1/auth/login
+                trace_id: req_xyz789
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/auth/refresh:
+    post:
+      operationId: refreshToken
+      tags: [Auth]
+      summary: Refresh access token
+      description: Exchange a refresh token for a new access token
+      x-nist-controls: [IA-5, AC-12]
+      x-status: planned
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [Auth]
+      summary: Logout
+      description: Revoke all tokens for the current user session
+      x-nist-controls: [AC-12, AU-3]
+      x-status: planned
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  logged_out:
+                    type: boolean
+                    example: true
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/auth/apikeys:
+    get:
+      operationId: listApiKeys
+      tags: [Auth]
+      summary: List API keys
+      description: List all API keys (admin only)
+      x-nist-controls: [AC-2, AU-3]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      responses:
+        '200':
+          description: List of API keys
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  api_keys:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ApiKey'
+              example:
+                api_keys:
+                  - id: key_abc123
+                    name: Production API Key
+                    prefix: rr_prod_
+                    scope: read write
+                    created_at: '2026-01-01T00:00:00Z'
+                    expires_at: '2027-01-01T00:00:00Z'
+                    last_used_at: '2026-01-31T15:30:00Z'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      operationId: createApiKey
+      tags: [Auth]
+      summary: Create API key
+      description: Create a new API key (admin only)
+      x-nist-controls: [AC-2, AU-3]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApiKeyRequest'
+      responses:
+        '201':
+          description: API key created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiKey'
+                  - type: object
+                    properties:
+                      key:
+                        type: string
+                        description: Full API key (only shown once)
+                        example: <EXAMPLE_API_KEY>
+              example:
+                id: key_abc123
+                name: Production API Key
+                prefix: rr_prod_
+                key: <EXAMPLE_API_KEY>
+                scope: read write
+                created_at: '2026-01-01T00:00:00Z'
+                expires_at: '2027-01-01T00:00:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/auth/apikeys/{id}:
+    delete:
+      operationId: revokeApiKey
+      tags: [Auth]
+      summary: Revoke API key
+      description: Revoke an API key (admin only)
+      x-nist-controls: [AC-2, AU-3]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: API key ID
+          example: key_abc123
+      responses:
+        '204':
+          description: API key revoked
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== FILES ENDPOINTS ==========
+  /v1/files:
+    post:
+      operationId: uploadFile
+      tags: [Files]
+      summary: Upload file
+      description: Upload a file for use in chat completions (max 10MB)
+      x-nist-controls: [AC-3, SI-10]
+      x-status: planned
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: File to upload (max 10MB)
+                purpose:
+                  type: string
+                  enum: [chat, vision]
+                  description: Purpose of the file
+                  default: chat
+      responses:
+        '201':
+          description: File uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileInfo'
+              example:
+                id: file_abc123
+                filename: document.pdf
+                content_type: application/pdf
+                size_bytes: 1048576
+                created_at: '2026-01-15T10:30:00Z'
+        '400':
+          description: File too large or invalid format
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '413':
+          description: File exceeds 10MB limit
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    get:
+      operationId: listFiles
+      tags: [Files]
+      summary: List files
+      description: List all uploaded files for the authenticated user
+      x-nist-controls: [AC-3]
+      x-status: planned
+      responses:
+        '200':
+          description: List of files
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  files:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FileInfo'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/files/{id}:
+    get:
+      operationId: downloadFile
+      tags: [Files]
+      summary: Download file
+      description: Download a previously uploaded file
+      x-nist-controls: [AC-3]
+      x-status: planned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: File ID
+          example: file_abc123
+      responses:
+        '200':
+          description: File content
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      operationId: deleteFile
+      tags: [Files]
+      summary: Delete file
+      description: Delete an uploaded file
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: File ID
+          example: file_abc123
+      responses:
+        '204':
+          description: File deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== ROUTING ENDPOINTS ==========
+  /v1/routing/decide:
+    post:
+      operationId: getRoutingDecision
+      tags: [Routing]
+      summary: Get routing decision
+      description: |
+        Get an intelligent routing decision for a query without executing it.
+        Analyzes complexity, classification, and cost constraints to recommend
+        the optimal tier (local, cache, or cloud).
+      x-nist-controls: [AC-3, AC-4]
+      x-status: planned
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoutingDecisionRequest'
+      responses:
+        '200':
+          description: Routing decision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutingDecision'
+              example:
+                tier: cloud
+                complexity: moderate
+                query_type: analytical
+                estimated_cost_cents: 0.45
+                reason: Query requires analytical reasoning beyond local model capabilities
+                is_auto_routed: true
+                available_tiers:
+                  - tier: local
+                    estimated_cost: 0
+                    latency_ms: 500
+                  - tier: cloud
+                    estimated_cost: 0.45
+                    latency_ms: 1200
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/routing/analytics:
+    get:
+      operationId: getRoutingAnalytics
+      tags: [Routing]
+      summary: Get routing analytics
+      description: Get analytics on routing decisions and performance (admin only)
+      x-nist-controls: [AC-3]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Start date for analytics
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: End date for analytics
+      responses:
+        '200':
+          description: Routing analytics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_requests:
+                    type: integer
+                    example: 1523
+                  tier_distribution:
+                    type: object
+                    properties:
+                      local:
+                        type: integer
+                        example: 892
+                      cache:
+                        type: integer
+                        example: 234
+                      cloud:
+                        type: integer
+                        example: 397
+                  average_cost_cents:
+                    type: number
+                    example: 0.23
+                  total_cost_cents:
+                    type: number
+                    example: 350.29
+                  complexity_distribution:
+                    type: object
+                    properties:
+                      simple:
+                        type: integer
+                        example: 612
+                      moderate:
+                        type: integer
+                        example: 543
+                      complex:
+                        type: integer
+                        example: 368
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/routing/config:
+    get:
+      operationId: getRoutingConfig
+      tags: [Routing]
+      summary: Get routing configuration
+      description: Get current routing configuration and thresholds
+      x-nist-controls: [AC-3]
+      x-status: planned
+      responses:
+        '200':
+          description: Routing configuration
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  prefer_local:
+                    type: boolean
+                    example: true
+                  max_cost_cents:
+                    type: number
+                    example: 1.0
+                  complexity_thresholds:
+                    type: object
+                    properties:
+                      local_max_complexity:
+                        type: string
+                        enum: [simple, moderate, complex]
+                        example: moderate
+                  classification_routing:
+                    type: object
+                    properties:
+                      UNCLASSIFIED:
+                        type: string
+                        enum: [local, cloud]
+                        example: cloud
+                      CUI:
+                        type: string
+                        example: local
+                      SECRET:
+                        type: string
+                        example: local
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/routing/health:
+    get:
+      operationId: getRoutingHealth
+      tags: [Routing]
+      summary: Get routing health
+      description: Get health status of all routing tiers (admin only)
+      x-nist-controls: [AC-3]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      responses:
+        '200':
+          description: Routing tier health
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  local:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                        enum: [healthy, degraded, unhealthy]
+                        example: healthy
+                      latency_ms:
+                        type: number
+                        example: 450
+                      models_available:
+                        type: integer
+                        example: 3
+                  cloud:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                        enum: [healthy, degraded, unhealthy]
+                        example: healthy
+                      latency_ms:
+                        type: number
+                        example: 1200
+                      providers:
+                        type: object
+                        properties:
+                          anthropic:
+                            type: string
+                            enum: [available, unavailable]
+                            example: available
+                          openai:
+                            type: string
+                            example: available
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/routing/explain:
+    post:
+      operationId: explainRouting
+      tags: [Routing]
+      summary: Explain routing decision
+      description: |
+        Dry-run routing explanation endpoint. Accepts a prompt and optional model
+        preference, runs the routing decision engine without executing the model,
+        and returns a structured explanation of why a particular model was selected
+        along with alternatives and decision factors.
+
+        W10: Routing Explainability — allows users to see WHY a model was chosen.
+      x-nist-controls: [AC-3, AC-4]
+      x-status: existing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoutingExplainRequest'
+            examples:
+              simple:
+                summary: Simple prompt
+                value:
+                  prompt: Explain the difference between TCP and UDP
+              with_preference:
+                summary: With model preference
+                value:
+                  prompt: Write a complex distributed systems architecture
+                  model_preference: claude-3-5-sonnet
+      responses:
+        '200':
+          description: Routing explanation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutingExplainResponse'
+              example:
+                selected_model: ollama-local
+                reason: "Query classified as Simple complexity (Explanation type) -> Local tier"
+                alternatives:
+                  - model: claude-3-5-haiku
+                    reason: "Higher quality (800ms, 0.08\u00A2/1K input) but slower and more expensive"
+                  - model: claude-3-5-sonnet
+                    reason: "Higher quality (1500ms, 0.30\u00A2/1K input) but slower and more expensive"
+                factors:
+                  prompt_length: 42
+                  task_type: Explanation
+                  complexity: Simple
+                  available_models:
+                    - cache
+                    - ollama-local
+                    - claude-3-5-haiku
+                    - claude-3-5-sonnet
+                    - claude-opus-4-5
+                    - gpt-4o
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== TOOLS ENDPOINTS ==========
+  /v1/tools:
+    get:
+      operationId: listTools
+      tags: [Tools]
+      summary: List tools
+      description: List all available tools and their schemas
+      x-nist-controls: [AC-3]
+      x-status: planned
+      responses:
+        '200':
+          description: List of available tools
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tools:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ToolSchema'
+              example:
+                tools:
+                  - name: get_weather
+                    description: Get current weather for a location
+                    input_schema:
+                      type: object
+                      properties:
+                        location:
+                          type: string
+                          description: City name or ZIP code
+                        units:
+                          type: string
+                          enum: [celsius, fahrenheit]
+                          default: fahrenheit
+                      required: [location]
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/tools/{name}/execute:
+    post:
+      operationId: executeTool
+      tags: [Tools]
+      summary: Execute tool
+      description: Execute a tool with the provided input
+      x-nist-controls: [AC-3, AU-3, SI-10]
+      x-status: planned
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Tool name
+          example: get_weather
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToolExecutionRequest'
+      responses:
+        '200':
+          description: Tool execution result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolExecutionResponse'
+              example:
+                name: get_weather
+                success: true
+                output:
+                  temperature: 72
+                  conditions: Sunny
+                  humidity: 45
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/tools/{name}/schema:
+    get:
+      operationId: getToolSchema
+      tags: [Tools]
+      summary: Get tool schema
+      description: Get the input schema for a specific tool
+      x-nist-controls: [AC-3]
+      x-status: planned
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Tool name
+          example: get_weather
+      responses:
+        '200':
+          description: Tool schema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolSchema'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== CONFIG ENDPOINTS ==========
+  /v1/config:
+    get:
+      operationId: getConfig
+      tags: [Config]
+      summary: Get configuration
+      description: Get current system configuration
+      x-nist-controls: [AC-3]
+      x-status: planned
+      responses:
+        '200':
+          description: System configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    patch:
+      operationId: updateConfig
+      tags: [Config]
+      summary: Update configuration
+      description: |
+        Update system configuration using JSON Merge Patch (RFC 7396).
+        Admin only. Changes are applied immediately.
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/ConfigPatchRequest'
+            example:
+              routing:
+                prefer_local: false
+                max_cost_cents: 2.0
+              security:
+                mfa_required: true
+      responses:
+        '200':
+          description: Configuration updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/config/reset:
+    post:
+      operationId: resetConfig
+      tags: [Config]
+      summary: Reset configuration
+      description: Reset all configuration to defaults (admin only)
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      responses:
+        '200':
+          description: Configuration reset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== SESSIONS ENDPOINTS ==========
+  /v1/sessions:
+    get:
+      operationId: listSessions
+      tags: [Sessions]
+      summary: List sessions
+      description: List all active user sessions (admin only)
+      x-nist-controls: [AC-3, AU-3]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      responses:
+        '200':
+          description: List of active sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SessionInfo'
+              example:
+                sessions:
+                  - id: sess_abc123
+                    user_id: user_123
+                    created_at: '2026-01-15T10:00:00Z'
+                    last_active_at: '2026-01-15T11:30:00Z'
+                    ip_address: 192.168.1.100
+                    user_agent: Mozilla/5.0...
+                    is_current: false
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/sessions/{id}:
+    get:
+      operationId: getSession
+      tags: [Sessions]
+      summary: Get session
+      description: Get details of a specific session (admin only)
+      x-nist-controls: [AC-3]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Session ID
+          example: sess_abc123
+      responses:
+        '200':
+          description: Session details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionInfo'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      operationId: terminateSession
+      tags: [Sessions]
+      summary: Terminate session
+      description: Terminate a user session and revoke all associated tokens (admin only)
+      x-nist-controls: [AC-3, AC-12, AU-3]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Session ID
+          example: sess_abc123
+      responses:
+        '204':
+          description: Session terminated
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== SECURITY ENDPOINTS ==========
+  /v1/security/audit:
+    get:
+      operationId: queryAuditLog
+      tags: [Security]
+      summary: Query audit log
+      description: Query the security audit log with filters (admin only)
+      x-nist-controls: [AC-3, AU-3, AU-9]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Start timestamp
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: End timestamp
+        - name: action
+          in: query
+          schema:
+            type: string
+          description: Filter by action type
+          example: login
+        - name: user_id
+          in: query
+          schema:
+            type: string
+          description: Filter by user ID
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Audit log entries
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AuditEntry'
+              example:
+                data:
+                  - id: audit_001
+                    timestamp: '2026-01-15T10:30:00Z'
+                    action: login
+                    user_id: user_123
+                    ip_address: 192.168.1.100
+                    details:
+                      mfa_used: true
+                    result: success
+                  - id: audit_002
+                    timestamp: '2026-01-15T10:35:00Z'
+                    action: chat_completion
+                    user_id: user_123
+                    ip_address: 192.168.1.100
+                    details:
+                      model: claude-3-5-sonnet-20241022
+                      tokens: 523
+                    result: success
+                pagination:
+                  page: 1
+                  per_page: 50
+                  total: 1523
+                  total_pages: 31
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/security/compliance:
+    get:
+      operationId: getComplianceStatus
+      tags: [Security]
+      summary: Get compliance status
+      description: Get NIST 800-53 compliance status (admin only)
+      x-nist-controls: [AC-3]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      responses:
+        '200':
+          description: Compliance status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplianceStatus'
+              example:
+                framework: NIST 800-53 Rev 5
+                impact_level: IL5
+                total_controls: 44
+                implemented: 44
+                compliant: 42
+                non_compliant: 2
+                controls:
+                  - id: AC-3
+                    title: Access Enforcement
+                    status: compliant
+                    implementation: JWT-based access control with role-based permissions
+                  - id: AU-3
+                    title: Content of Audit Records
+                    status: compliant
+                    implementation: Comprehensive audit logging of all security events
+                  - id: SC-8
+                    title: Transmission Confidentiality
+                    status: non_compliant
+                    implementation: TLS configured but certificate expires in 7 days
+                    config:
+                      days_until_expiry: 7
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/security/classify:
+    post:
+      operationId: classifyContent
+      tags: [Security]
+      summary: Classify content
+      description: Classify text content for security level and detect classification markers
+      x-nist-controls: [AC-3, AC-4]
+      x-status: planned
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassifyContentRequest'
+      responses:
+        '200':
+          description: Classification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassificationResult'
+              example:
+                level: CUI
+                confidence: 0.95
+                markers:
+                  - CUI//SP-CTI
+                  - FOR OFFICIAL USE ONLY
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/security/lockout:
+    get:
+      operationId: getLockoutStatus
+      tags: [Security]
+      summary: Get lockout status
+      description: Get account lockout status and configuration (admin only)
+      x-nist-controls: [AC-3, AC-7]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      responses:
+        '200':
+          description: Lockout status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LockoutStatus'
+              example:
+                locked_accounts:
+                  - user_id: user_456
+                    locked_at: '2026-01-15T09:00:00Z'
+                    failed_attempts: 5
+                    unlock_at: '2026-01-15T09:30:00Z'
+                config:
+                  max_attempts: 5
+                  lockout_duration_minutes: 30
+                  enabled: true
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/security/pki:
+    get:
+      operationId: getPkiStatus
+      tags: [Security]
+      summary: Get PKI status
+      description: Get PKI and certificate status (admin only)
+      x-nist-controls: [AC-3, SC-12]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      responses:
+        '200':
+          description: PKI status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PkiStatus'
+              example:
+                tls_version: TLSv1.3
+                cipher_suite: TLS_AES_256_GCM_SHA384
+                certificate_expiry: '2026-12-31T23:59:59Z'
+                key_rotation_due: '2026-06-30T00:00:00Z'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== SYSTEM ENDPOINTS ==========
+  /health:
+    get:
+      operationId: healthCheck
+      tags: [System]
+      summary: Health check
+      description: Get API health status (public endpoint)
+      x-nist-controls: []
+      x-status: existing
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: healthy
+                ollama_status: connected
+                cloud_status: available
+                cache_stats:
+                  size: 1523
+                  hit_rate: 0.73
+                uptime_seconds: 86400
+                version: 0.2.0
+        '503':
+          description: Service is unhealthy or degraded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: degraded
+                ollama_status: disconnected
+                cloud_status: available
+                cache_stats:
+                  size: 1523
+                  hit_rate: 0.73
+                uptime_seconds: 86400
+                version: 0.2.0
+
+  /version:
+    get:
+      operationId: getVersion
+      tags: [System]
+      summary: Get version
+      description: Get API version information (public endpoint)
+      x-nist-controls: []
+      x-status: planned
+      security: []
+      responses:
+        '200':
+          description: Version information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionResponse'
+              example:
+                version: 0.2.0
+                build_date: '2026-01-15T00:00:00Z'
+                git_commit: a1b2c3d4
+                go_version: go1.22.0
+                spec_version: 3.1.0
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [System]
+      summary: Get statistics
+      description: Get API usage statistics (admin only)
+      x-nist-controls: [AC-3]
+      x-status: existing
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      responses:
+        '200':
+          description: Usage statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatsResponse'
+              example:
+                requests_total: 15234
+                tokens_processed: 2345678
+                cost_total_cents: 1234.56
+                uptime_seconds: 86400
+                cache_hit_rate: 0.73
+                active_sessions: 42
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/system/updates:
+    get:
+      operationId: checkForUpdates
+      tags: [System]
+      summary: Check for updates
+      description: Check if a newer version is available (admin only)
+      x-nist-controls: [AC-3]
+      x-status: planned
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      responses:
+        '200':
+          description: Update information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateInfo'
+              example:
+                current_version: 0.2.0
+                latest_version: 0.3.0
+                update_available: true
+                release_notes_url: https://github.com/rigrun/rigrun/releases/tag/v0.3.0
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== CACHE ENDPOINTS (existing) ==========
+  /cache/stats:
+    get:
+      operationId: getCacheStats
+      tags: [System]
+      summary: Get cache statistics
+      description: Get semantic cache statistics (admin only)
+      x-nist-controls: [AC-3]
+      x-status: existing
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      responses:
+        '200':
+          description: Cache statistics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  size:
+                    type: integer
+                    description: Number of cached entries
+                    example: 1523
+                  hit_rate:
+                    type: number
+                    description: Cache hit rate (0-1)
+                    example: 0.73
+                  total_hits:
+                    type: integer
+                    example: 11234
+                  total_misses:
+                    type: integer
+                    example: 4123
+                  memory_usage_mb:
+                    type: number
+                    example: 256.5
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /cache/clear:
+    post:
+      operationId: clearCache
+      tags: [System]
+      summary: Clear cache
+      description: Clear the semantic cache (admin only)
+      x-nist-controls: [AC-3, AU-3]
+      x-status: existing
+      security:
+        - bearerAuth: [admin]
+        - apiKeyAuth: [admin]
+      responses:
+        '200':
+          description: Cache cleared
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cleared:
+                    type: boolean
+                    example: true
+                  entries_removed:
+                    type: integer
+                    example: 1523
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== SKILLS ENDPOINTS ==========
+  /v1/skills:
+    get:
+      operationId: listSkills
+      tags: [Skills]
+      summary: List all skills
+      description: Returns all skills visible to the current user. Supports optional search and category filtering.
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Free-text search across name, description, and tags
+        - name: category
+          in: query
+          schema:
+            type: string
+          description: Filter by tag (category)
+      responses:
+        '200':
+          description: Skill list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  skills:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Skill'
+                  total:
+                    type: integer
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      operationId: createSkill
+      tags: [Skills]
+      summary: Create a new skill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSkillRequest'
+      responses:
+        '201':
+          description: Skill created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/skills/categories:
+    get:
+      operationId: listSkillCategories
+      tags: [Skills]
+      summary: List distinct skill tags (categories)
+      responses:
+        '200':
+          description: Category list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      type: string
+                  total:
+                    type: integer
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/skills/active:
+    get:
+      operationId: listActiveSkills
+      tags: [Skills]
+      summary: List enabled skills only
+      responses:
+        '200':
+          description: Active skill list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  skills:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Skill'
+                  total:
+                    type: integer
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/skills/{id}:
+    get:
+      operationId: getSkill
+      tags: [Skills]
+      summary: Get a skill by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Skill details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      operationId: updateSkill
+      tags: [Skills]
+      summary: Update a skill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSkillRequest'
+      responses:
+        '200':
+          description: Skill updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      operationId: deleteSkill
+      tags: [Skills]
+      summary: Delete a skill
+      description: Deletes a user-created skill. Built-in skills cannot be deleted (returns 403).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Skill deleted
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/skills/{id}/toggle:
+    post:
+      operationId: toggleSkill
+      tags: [Skills]
+      summary: Toggle skill enabled/disabled
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Skill toggled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token obtained from /v1/auth/login
+
+    apiKeyAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API Key
+      description: |
+        API key in Authorization header with format: `Bearer rr_{env}_{key}`
+
+        Environment prefixes:
+        - rr_dev_ - Development
+        - rr_prod_ - Production
+        - rr_test_ - Testing
+
+  schemas:
+    # ========== SKILL SCHEMAS ==========
+    Skill:
+      type: object
+      properties:
+        id:
+          type: string
+          example: skill_a1b2c3d4e5f6
+        name:
+          type: string
+          example: Summarizer
+        description:
+          type: string
+          example: Summarize text concisely
+        body:
+          type: string
+          description: System prompt / instruction body
+        enabled:
+          type: boolean
+          example: true
+        built_in:
+          type: boolean
+          example: false
+        tags:
+          type: array
+          items:
+            type: string
+          example: ["nlp", "writing"]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateSkillRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          example: Summarizer
+        description:
+          type: string
+        body:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    UpdateSkillRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        body:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+
+    # ========== REQUEST SCHEMAS ==========
+    ChatCompletionRequest:
+      type: object
+      required: [model, messages]
+      properties:
+        model:
+          type: string
+          description: Model to use for completion
+          enum:
+            - auto
+            - local
+            - cache
+            - cloud
+            - haiku
+            - sonnet
+            - opus
+            - gpt4o
+          example: auto
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+          minItems: 1
+          description: Array of chat messages
+        stream:
+          type: boolean
+          default: false
+          description: Enable Server-Sent Events streaming
+        temperature:
+          type: number
+          minimum: 0
+          maximum: 2
+          default: 1.0
+          description: Sampling temperature
+        max_tokens:
+          type: integer
+          minimum: 1
+          maximum: 128000
+          description: Maximum tokens to generate
+          example: 4000
+        conversation_id:
+          type: string
+          description: Existing conversation ID to continue
+          example: conv_abc123
+        tools:
+          type: array
+          items:
+            type: object
+            required: [type, function]
+            properties:
+              type:
+                type: string
+                enum: [function]
+              function:
+                type: object
+                required: [name, description, parameters]
+                properties:
+                  name:
+                    type: string
+                  description:
+                    type: string
+                  parameters:
+                    type: object
+                    description: JSON Schema for function parameters
+          description: Available tools for the model to use
+        top_p:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Nucleus sampling probability
+        stop:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+          description: Stop sequences
+
+    ChatMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [user, assistant, system, tool]
+          description: Message role
+        content:
+          type: string
+          description: Message content
+        name:
+          type: string
+          description: Name of the function/tool (for tool role)
+        tool_call_id:
+          type: string
+          description: ID of the tool call this message responds to
+        tool_calls:
+          type: array
+          description: Tool calls made by the assistant
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              type:
+                type: string
+                enum: [function]
+              function:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  arguments:
+                    type: string
+                    description: JSON string of function arguments
+
+    CreateConversationRequest:
+      type: object
+      required: [summary]
+      properties:
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Conversation summary/title
+          example: Discussion about machine learning
+        model:
+          type: string
+          description: Default model for this conversation
+          example: sonnet
+
+    UpdateConversationRequest:
+      type: object
+      properties:
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Updated conversation summary
+          example: Deep dive into neural networks
+
+    UpdateMessageRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          description: Updated message content
+
+    ForkConversationRequest:
+      type: object
+      required: [at_message_id]
+      properties:
+        at_message_id:
+          type: string
+          description: Message ID to fork from
+          example: msg_005
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          example: john.doe
+        password:
+          type: string
+          format: password
+          minLength: 8
+        mfa_code:
+          type: string
+          pattern: '^[0-9]{6}$'
+          description: 6-digit MFA code (if MFA enabled)
+          example: '123456'
+
+    RefreshTokenRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+          description: Refresh token from login
+          example: <EXAMPLE_JWT_TOKEN>
+
+    CreateApiKeyRequest:
+      type: object
+      required: [name, scope]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Human-readable key name
+          example: Production API Key
+        scope:
+          type: string
+          description: Space-separated scopes
+          example: read write
+        expires_at:
+          type: string
+          format: date-time
+          description: Expiration timestamp (optional)
+          example: '2027-01-01T00:00:00Z'
+
+    RoutingDecisionRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 1
+          description: Query to analyze for routing
+          example: Explain the differences between supervised and unsupervised learning
+        classification:
+          type: string
+          enum: [UNCLASSIFIED, CUI, SECRET, TOP_SECRET]
+          description: Classification level of the query
+          example: UNCLASSIFIED
+        prefer_local:
+          type: boolean
+          description: Prefer local tier if capable
+          default: true
+        max_cost_cents:
+          type: number
+          minimum: 0
+          description: Maximum acceptable cost in cents
+          example: 1.0
+
+    ToolExecutionRequest:
+      type: object
+      required: [input]
+      properties:
+        input:
+          type: object
+          additionalProperties: true
+          description: Tool input matching the tool's schema
+          example:
+            location: Paris
+            units: celsius
+
+    ConfigPatchRequest:
+      type: object
+      additionalProperties: true
+      description: |
+        JSON Merge Patch for configuration (RFC 7396).
+        Only specified fields are updated.
+      example:
+        routing:
+          prefer_local: false
+          max_cost_cents: 2.0
+        security:
+          mfa_required: true
+          session_timeout_minutes: 60
+
+    ClassifyContentRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          description: Text content to classify
+          example: This document contains CUI//SP-CTI information about network vulnerabilities.
+
+    # ========== RESPONSE SCHEMAS ==========
+    ChatCompletionResponse:
+      type: object
+      required: [id, object, created, model, choices]
+      properties:
+        id:
+          type: string
+          description: Unique completion ID
+          example: chatcmpl_xyz789
+        object:
+          type: string
+          enum: [chat.completion]
+          description: Object type
+        created:
+          type: integer
+          description: Unix timestamp
+          example: 1738368000
+        model:
+          type: string
+          description: Model used
+          example: claude-3-5-sonnet-20241022
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatChoice'
+          description: Array of completion choices
+        usage:
+          $ref: '#/components/schemas/Usage'
+        routing:
+          $ref: '#/components/schemas/RoutingDecision'
+
+    ChatChoice:
+      type: object
+      required: [index, message, finish_reason]
+      properties:
+        index:
+          type: integer
+          description: Choice index
+          example: 0
+        message:
+          $ref: '#/components/schemas/ChatMessage'
+        finish_reason:
+          type: string
+          enum: [stop, length, tool_calls, content_filter]
+          description: Reason completion finished
+
+    Usage:
+      type: object
+      required: [prompt_tokens, completion_tokens, total_tokens]
+      properties:
+        prompt_tokens:
+          type: integer
+          description: Tokens in the prompt
+          example: 15
+        completion_tokens:
+          type: integer
+          description: Tokens in the completion
+          example: 523
+        total_tokens:
+          type: integer
+          description: Total tokens used
+          example: 538
+
+    RoutingDecision:
+      type: object
+      required: [tier, complexity, query_type, estimated_cost_cents, reason]
+      properties:
+        tier:
+          type: string
+          enum: [local, cache, cloud]
+          description: Selected routing tier
+        complexity:
+          type: string
+          enum: [simple, moderate, complex]
+          description: Query complexity classification
+        query_type:
+          type: string
+          enum: [factual, analytical, creative, conversational]
+          description: Query type
+        estimated_cost_cents:
+          type: number
+          description: Estimated cost in cents
+          example: 0.45
+        reason:
+          type: string
+          description: Human-readable routing reason
+          example: Routed to cloud for analytical reasoning
+        is_auto_routed:
+          type: boolean
+          description: Whether routing was automatic
+          example: true
+        available_tiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailableTier'
+          description: All available routing options
+
+    AvailableTier:
+      type: object
+      required: [tier, estimated_cost, latency_ms]
+      properties:
+        tier:
+          type: string
+          enum: [local, cache, cloud]
+        estimated_cost:
+          type: number
+          description: Cost in cents
+          example: 0.45
+        latency_ms:
+          type: number
+          description: Estimated latency in milliseconds
+          example: 1200
+
+    RoutingExplainRequest:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          minLength: 1
+          description: The user's message text to analyze for routing
+          example: Explain the difference between TCP and UDP
+        model_preference:
+          type: string
+          description: Optional model name to prefer for this request
+          example: claude-3-5-sonnet
+
+    RoutingExplainResponse:
+      type: object
+      required: [selected_model, reason, alternatives, factors]
+      properties:
+        selected_model:
+          type: string
+          description: The model selected by the routing engine
+          example: ollama-local
+        reason:
+          type: string
+          description: Human-readable explanation of why this model was chosen
+          example: "Query classified as Simple complexity (Explanation type) -> Local tier"
+        alternatives:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoutingExplainAlternative'
+          description: Alternative models that could serve this request
+        factors:
+          $ref: '#/components/schemas/RoutingExplainFactors'
+
+    RoutingExplainAlternative:
+      type: object
+      required: [model, reason]
+      properties:
+        model:
+          type: string
+          description: Alternative model name
+          example: claude-3-5-sonnet
+        reason:
+          type: string
+          description: Why this alternative was not selected
+          example: "Higher quality (1500ms, 0.30\u00A2/1K input) but slower and more expensive"
+
+    RoutingExplainFactors:
+      type: object
+      required: [prompt_length, task_type, complexity, available_models]
+      properties:
+        prompt_length:
+          type: integer
+          description: Length of the prompt in characters
+          example: 42
+        task_type:
+          type: string
+          description: Classified task type of the prompt
+          example: Explanation
+        complexity:
+          type: string
+          description: Assessed complexity level of the prompt
+          example: Simple
+        available_models:
+          type: array
+          items:
+            type: string
+          description: All models available for routing
+          example: [cache, ollama-local, claude-3-5-haiku, claude-3-5-sonnet, claude-opus-4-5, gpt-4o]
+
+    Conversation:
+      type: object
+      required: [id, summary, model, created_at, updated_at, message_count, tokens_used, is_archived]
+      properties:
+        id:
+          type: string
+          example: conv_abc123
+        summary:
+          type: string
+          example: Discussion about quantum computing
+        model:
+          type: string
+          example: claude-3-5-sonnet-20241022
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-01-15T10:30:00Z'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-01-15T11:45:00Z'
+        message_count:
+          type: integer
+          example: 12
+        preview:
+          type: string
+          description: Preview of the first message
+          example: Can you explain quantum entanglement?
+        tokens_used:
+          type: integer
+          description: Total tokens used in conversation
+          example: 4523
+        is_archived:
+          type: boolean
+          example: false
+
+    Message:
+      type: object
+      required: [id, conversation_id, role, content, created_at, token_count]
+      properties:
+        id:
+          type: string
+          example: msg_001
+        conversation_id:
+          type: string
+          example: conv_abc123
+        role:
+          type: string
+          enum: [user, assistant, system, tool]
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-01-15T10:30:00Z'
+        token_count:
+          type: integer
+          example: 156
+        model:
+          type: string
+          description: Model used (for assistant messages)
+          example: claude-3-5-sonnet-20241022
+
+    PaginatedResponse:
+      type: object
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items: {}
+          description: Array of results
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    Pagination:
+      type: object
+      required: [page, per_page, total, total_pages]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          example: 1
+        per_page:
+          type: integer
+          minimum: 1
+          example: 20
+        total:
+          type: integer
+          minimum: 0
+          description: Total number of items
+          example: 45
+        total_pages:
+          type: integer
+          minimum: 0
+          description: Total number of pages
+          example: 3
+
+    TokenPair:
+      type: object
+      required: [access_token, refresh_token, token_type, expires_in, scope, user]
+      properties:
+        access_token:
+          type: string
+          description: JWT access token
+          example: <EXAMPLE_JWT_TOKEN>
+        refresh_token:
+          type: string
+          description: JWT refresh token
+          example: <EXAMPLE_JWT_TOKEN>
+        token_type:
+          type: string
+          enum: [Bearer]
+          example: Bearer
+        expires_in:
+          type: integer
+          description: Access token lifetime in seconds
+          example: 3600
+        scope:
+          type: string
+          description: Space-separated scopes
+          example: read write
+        user:
+          $ref: '#/components/schemas/UserInfo'
+
+    UserInfo:
+      type: object
+      required: [id, username, role, classification_level]
+      properties:
+        id:
+          type: string
+          example: user_123
+        username:
+          type: string
+          example: john.doe
+        role:
+          type: string
+          enum: [admin, analyst, operator, viewer]
+          example: analyst
+        classification_level:
+          type: string
+          enum: [UNCLASSIFIED, CUI, SECRET, TOP_SECRET]
+          example: SECRET
+
+    ApiKey:
+      type: object
+      required: [id, name, prefix, scope, created_at]
+      properties:
+        id:
+          type: string
+          example: key_abc123
+        name:
+          type: string
+          example: Production API Key
+        prefix:
+          type: string
+          description: Key prefix for identification
+          example: rr_prod_
+        scope:
+          type: string
+          description: Space-separated scopes
+          example: read write
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-01-01T00:00:00Z'
+        expires_at:
+          type: string
+          format: date-time
+          example: '2027-01-01T00:00:00Z'
+        last_used_at:
+          type: string
+          format: date-time
+          example: '2026-01-31T15:30:00Z'
+
+    FileInfo:
+      type: object
+      required: [id, filename, content_type, size_bytes, created_at]
+      properties:
+        id:
+          type: string
+          example: file_abc123
+        filename:
+          type: string
+          example: document.pdf
+        content_type:
+          type: string
+          example: application/pdf
+        size_bytes:
+          type: integer
+          example: 1048576
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-01-15T10:30:00Z'
+
+    ToolSchema:
+      type: object
+      required: [name, description, input_schema]
+      properties:
+        name:
+          type: string
+          example: get_weather
+        description:
+          type: string
+          example: Get current weather for a location
+        input_schema:
+          type: object
+          description: JSON Schema for tool input
+          additionalProperties: true
+          example:
+            type: object
+            properties:
+              location:
+                type: string
+                description: City name or ZIP code
+              units:
+                type: string
+                enum: [celsius, fahrenheit]
+            required: [location]
+
+    ToolExecutionResponse:
+      type: object
+      required: [name, success]
+      properties:
+        name:
+          type: string
+          example: get_weather
+        success:
+          type: boolean
+          example: true
+        output:
+          type: object
+          additionalProperties: true
+          description: Tool execution output
+        error:
+          type: string
+          description: Error message if success is false
+
+    ModelInfo:
+      type: object
+      required: [id, name, provider, capabilities, context_length]
+      properties:
+        id:
+          type: string
+          example: claude-3-5-sonnet-20241022
+        name:
+          type: string
+          example: Claude 3.5 Sonnet
+        provider:
+          type: string
+          enum: [ollama, anthropic, openai]
+          example: anthropic
+        capabilities:
+          $ref: '#/components/schemas/ModelCapabilities'
+        context_length:
+          type: integer
+          description: Maximum context length in tokens
+          example: 200000
+        pricing:
+          type: object
+          properties:
+            prompt_tokens:
+              type: number
+              description: Cost per 1K prompt tokens in USD
+              example: 0.003
+            completion_tokens:
+              type: number
+              description: Cost per 1K completion tokens in USD
+              example: 0.015
+
+    ModelCapabilities:
+      type: object
+      required: [vision, tools, streaming, embeddings]
+      properties:
+        vision:
+          type: boolean
+          description: Supports image inputs
+          example: true
+        tools:
+          type: boolean
+          description: Supports function calling
+          example: true
+        streaming:
+          type: boolean
+          description: Supports SSE streaming
+          example: true
+        embeddings:
+          type: boolean
+          description: Supports text embeddings
+          example: false
+
+    ModelStatus:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+          example: qwen3:4b
+        status:
+          type: string
+          enum: [ready, loading, downloading, error]
+          example: ready
+        progress:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Download/loading progress (0-1)
+          example: 0.75
+        error_message:
+          type: string
+          description: Error message if status is error
+
+    SessionInfo:
+      type: object
+      required: [id, user_id, created_at, last_active_at, ip_address, user_agent, is_current]
+      properties:
+        id:
+          type: string
+          example: sess_abc123
+        user_id:
+          type: string
+          example: user_123
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-01-15T10:00:00Z'
+        last_active_at:
+          type: string
+          format: date-time
+          example: '2026-01-15T11:30:00Z'
+        ip_address:
+          type: string
+          example: 192.168.1.100
+        user_agent:
+          type: string
+          example: Mozilla/5.0 (Windows NT 10.0; Win64; x64)...
+        is_current:
+          type: boolean
+          description: Whether this is the current session
+          example: false
+
+    AuditEntry:
+      type: object
+      required: [id, timestamp, action, user_id, ip_address, result]
+      properties:
+        id:
+          type: string
+          example: audit_001
+        timestamp:
+          type: string
+          format: date-time
+          example: '2026-01-15T10:30:00Z'
+        action:
+          type: string
+          description: Action performed
+          example: login
+        user_id:
+          type: string
+          example: user_123
+        ip_address:
+          type: string
+          example: 192.168.1.100
+        details:
+          type: object
+          additionalProperties: true
+          description: Additional action-specific details
+        result:
+          type: string
+          enum: [success, failure, error]
+          example: success
+
+    ComplianceStatus:
+      type: object
+      required: [framework, impact_level, total_controls, implemented, compliant, non_compliant, controls]
+      properties:
+        framework:
+          type: string
+          example: NIST 800-53 Rev 5
+        impact_level:
+          type: string
+          example: IL5
+        total_controls:
+          type: integer
+          description: Total number of controls
+          example: 44
+        implemented:
+          type: integer
+          description: Number of implemented controls
+          example: 44
+        compliant:
+          type: integer
+          description: Number of compliant controls
+          example: 42
+        non_compliant:
+          type: integer
+          description: Number of non-compliant controls
+          example: 2
+        controls:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComplianceControl'
+
+    ComplianceControl:
+      type: object
+      required: [id, title, status, implementation]
+      properties:
+        id:
+          type: string
+          example: AC-3
+        title:
+          type: string
+          example: Access Enforcement
+        status:
+          type: string
+          enum: [compliant, non_compliant, partial]
+          example: compliant
+        implementation:
+          type: string
+          description: Description of how control is implemented
+          example: JWT-based access control with role-based permissions
+        config:
+          type: object
+          additionalProperties: true
+          description: Control-specific configuration details
+
+    ClassificationResult:
+      type: object
+      required: [level, confidence]
+      properties:
+        level:
+          type: string
+          enum: [UNCLASSIFIED, CUI, SECRET, TOP_SECRET]
+          example: CUI
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Classification confidence (0-1)
+          example: 0.95
+        markers:
+          type: array
+          items:
+            type: string
+          description: Detected classification markers
+          example:
+            - CUI//SP-CTI
+            - FOR OFFICIAL USE ONLY
+
+    LockoutStatus:
+      type: object
+      required: [locked_accounts, config]
+      properties:
+        locked_accounts:
+          type: array
+          items:
+            type: object
+            required: [user_id, locked_at, failed_attempts, unlock_at]
+            properties:
+              user_id:
+                type: string
+                example: user_456
+              locked_at:
+                type: string
+                format: date-time
+                example: '2026-01-15T09:00:00Z'
+              failed_attempts:
+                type: integer
+                example: 5
+              unlock_at:
+                type: string
+                format: date-time
+                example: '2026-01-15T09:30:00Z'
+        config:
+          $ref: '#/components/schemas/LockoutConfig'
+
+    LockoutConfig:
+      type: object
+      required: [max_attempts, lockout_duration_minutes, enabled]
+      properties:
+        max_attempts:
+          type: integer
+          description: Maximum failed login attempts
+          example: 5
+        lockout_duration_minutes:
+          type: integer
+          description: Account lockout duration in minutes
+          example: 30
+        enabled:
+          type: boolean
+          description: Whether account lockout is enabled
+          example: true
+
+    PkiStatus:
+      type: object
+      required: [tls_version, cipher_suite, certificate_expiry, key_rotation_due]
+      properties:
+        tls_version:
+          type: string
+          example: TLSv1.3
+        cipher_suite:
+          type: string
+          example: TLS_AES_256_GCM_SHA384
+        certificate_expiry:
+          type: string
+          format: date-time
+          description: TLS certificate expiration date
+          example: '2026-12-31T23:59:59Z'
+        key_rotation_due:
+          type: string
+          format: date-time
+          description: Next key rotation date
+          example: '2026-06-30T00:00:00Z'
+
+    HealthResponse:
+      type: object
+      required: [status, uptime_seconds, version]
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+          example: healthy
+        ollama_status:
+          type: string
+          enum: [connected, disconnected, error]
+          example: connected
+        cloud_status:
+          type: string
+          enum: [available, unavailable, degraded]
+          example: available
+        cache_stats:
+          type: object
+          properties:
+            size:
+              type: integer
+              example: 1523
+            hit_rate:
+              type: number
+              example: 0.73
+        uptime_seconds:
+          type: integer
+          description: Server uptime in seconds
+          example: 86400
+        version:
+          type: string
+          example: 0.2.0
+
+    VersionResponse:
+      type: object
+      required: [version, build_date, go_version, spec_version]
+      properties:
+        version:
+          type: string
+          example: 0.2.0
+        build_date:
+          type: string
+          format: date-time
+          example: '2026-01-15T00:00:00Z'
+        git_commit:
+          type: string
+          example: a1b2c3d4
+        go_version:
+          type: string
+          example: go1.22.0
+        spec_version:
+          type: string
+          description: OpenAPI specification version
+          example: 3.1.0
+
+    StatsResponse:
+      type: object
+      required: [requests_total, tokens_processed, cost_total_cents, uptime_seconds, cache_hit_rate, active_sessions]
+      properties:
+        requests_total:
+          type: integer
+          description: Total number of requests processed
+          example: 15234
+        tokens_processed:
+          type: integer
+          description: Total tokens processed
+          example: 2345678
+        cost_total_cents:
+          type: number
+          description: Total cost in cents
+          example: 1234.56
+        uptime_seconds:
+          type: integer
+          description: Server uptime in seconds
+          example: 86400
+        cache_hit_rate:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Cache hit rate (0-1)
+          example: 0.73
+        active_sessions:
+          type: integer
+          description: Number of active user sessions
+          example: 42
+
+    UpdateInfo:
+      type: object
+      required: [current_version, latest_version, update_available]
+      properties:
+        current_version:
+          type: string
+          example: 0.2.0
+        latest_version:
+          type: string
+          example: 0.3.0
+        update_available:
+          type: boolean
+          example: true
+        release_notes_url:
+          type: string
+          format: uri
+          example: https://github.com/rigrun/rigrun/releases/tag/v0.3.0
+
+    ConfigResponse:
+      type: object
+      description: System configuration object with all settings
+      properties:
+        routing:
+          type: object
+          properties:
+            prefer_local:
+              type: boolean
+              example: true
+            max_cost_cents:
+              type: number
+              example: 1.0
+            local_max_complexity:
+              type: string
+              enum: [simple, moderate, complex]
+              example: moderate
+        security:
+          type: object
+          properties:
+            mfa_required:
+              type: boolean
+              example: false
+            session_timeout_minutes:
+              type: integer
+              example: 60
+            max_login_attempts:
+              type: integer
+              example: 5
+            lockout_duration_minutes:
+              type: integer
+              example: 30
+        models:
+          type: object
+          properties:
+            default_model:
+              type: string
+              example: auto
+            ollama_endpoint:
+              type: string
+              format: uri
+              example: http://localhost:11434
+        cache:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+              example: true
+            max_size:
+              type: integer
+              example: 10000
+            similarity_threshold:
+              type: number
+              example: 0.85
+
+    ProblemDetails:
+      type: object
+      required: [type, title, status]
+      description: RFC 7807 Problem Details for HTTP APIs
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI reference identifying the problem type
+          example: https://rigrun.com/errors/unauthorized
+        title:
+          type: string
+          description: Short, human-readable summary
+          example: Unauthorized
+        status:
+          type: integer
+          description: HTTP status code
+          example: 401
+        detail:
+          type: string
+          description: Human-readable explanation
+          example: Invalid or expired token
+        instance:
+          type: string
+          format: uri
+          description: URI reference identifying the specific occurrence
+          example: /v1/chat/completions
+        trace_id:
+          type: string
+          description: Request trace ID for debugging
+          example: req_xyz789
+
+  responses:
+    BadRequest:
+      description: Bad request - invalid parameters
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: https://rigrun.com/errors/bad-request
+            title: Bad Request
+            status: 400
+            detail: Invalid model specified
+            instance: /v1/chat/completions
+            trace_id: req_xyz789
+
+    Unauthorized:
+      description: Unauthorized - missing or invalid authentication
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: https://rigrun.com/errors/unauthorized
+            title: Unauthorized
+            status: 401
+            detail: Invalid or expired token
+            instance: /v1/conversations
+            trace_id: req_xyz789
+
+    Forbidden:
+      description: Forbidden - insufficient permissions
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: https://rigrun.com/errors/forbidden
+            title: Forbidden
+            status: 403
+            detail: Admin scope required
+            instance: /v1/auth/apikeys
+            trace_id: req_xyz789
+
+    NotFound:
+      description: Not found - resource does not exist
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: https://rigrun.com/errors/not-found
+            title: Not Found
+            status: 404
+            detail: Conversation not found
+            instance: /v1/conversations/conv_invalid
+            trace_id: req_xyz789
+
+    TooManyRequests:
+      description: Too many requests - rate limit exceeded
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: https://rigrun.com/errors/rate-limit
+            title: Too Many Requests
+            status: 429
+            detail: Rate limit exceeded - 100 requests per minute
+            instance: /v1/chat/completions
+            trace_id: req_xyz789
+      headers:
+        Retry-After:
+          description: Seconds until rate limit resets
+          schema:
+            type: integer
+          example: 42
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: https://rigrun.com/errors/internal
+            title: Internal Server Error
+            status: 500
+            detail: An unexpected error occurred
+            instance: /v1/chat/completions
+            trace_id: req_xyz789

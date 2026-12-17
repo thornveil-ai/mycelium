@@ -1,0 +1,25 @@
+[Unit]
+Description=Mycelium Mesh Node — Fortress Tier (RigRun)
+After=network.target mycelium-node.service
+Wants=mycelium-node.service
+
+[Service]
+Type=simple
+User=exx
+Group=exx
+ExecStart=/opt/mycelium/bin/mesh-node \
+    -port 8092 \
+    -node-id fortress-rigrun \
+    -model gemma4-26b \
+    -quantization FP8 \
+    -context 262144 \
+    -tps 75 \
+    -classification TS/SCI
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mesh-node
+
+[Install]
+WantedBy=multi-user.target

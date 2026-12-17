@@ -1,0 +1,66 @@
+Copyright 2026 Thornveil LLC.
+
+ALGORITHM CITATIONS
+================================================================================
+
+This software incorporates or builds upon the following published algorithms
+and protocols:
+
+  Kademlia DHT
+    Petar Maymounkov and David Mazieres, "Kademlia: A Peer-to-Peer
+    Information System Based on the XOR Metric," IPTPS 2002.
+    Used as the basis for the mesh node discovery and routing layer.
+
+  Distributed Mixture of Experts (MoE)
+    Shazeer et al., "Outrageously Large Neural Networks: The
+    Sparsely-Gated Mixture-of-Experts Layer," ICLR 2017.
+    Extended for cross-node expert sharding over TCP/IP transport.
+
+  Proof-of-Inference (PoI)
+    Novel protocol by Thornveil LLC (proprietary, trade secret).
+    Provides cryptographic verification that inference computations
+    were performed correctly by participating mesh nodes.
+
+  Gossip Protocol
+    Demers et al., "Epidemic Algorithms for Replicated Database
+    Maintenance," ACM PODC 1987.
+    Adapted for peer health propagation and topology updates.
+
+================================================================================
+PROPRIETARY SOFTWARE
+================================================================================
+
+This software and its source code, documentation, configuration files,
+and associated artifacts (collectively, "the Software") are proprietary
+to Thornveil LLC.
+
+Licensed under LicenseRef-Proprietary. See LICENSE for terms.
+
+The free-for-individual / personal / small-team evaluation tier described
+in LICENSE does NOT permit:
+
+  * Redistribution, sublicensing, or relicensing
+  * Use in production deployments at unit scale or above
+  * Use under any government contract absent a separate written
+    agreement with Thornveil LLC
+  * Removal or alteration of copyright notices, SPDX-License-Identifier
+    headers, NOTICE files, or attribution headers in source files
+  * Use as a basis for any derivative work distributed without an
+    explicit Thornveil LLC license
+
+================================================================================
+HOSTING ON GOVERNMENT INFRASTRUCTURE
+================================================================================
+
+If you obtained this software from a Department of Defense or other
+government-hosted git surface (web.git.mil, repo1.dso.mil, code.mil, or
+any agency-internal repository), be advised:
+
+  * Hosting on a government surface does NOT grant the United States
+    Government, its agents, contractors, or any third party any rights
+    in the Software beyond those granted by the LICENSE file at this
+    repository's root.
+
+  * The Software is hosted there for the convenience of evaluators
+    operating under Thornveil LLC's invitation. Use beyond evaluation
+    requires a separate written agreement.

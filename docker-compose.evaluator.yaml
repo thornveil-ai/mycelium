@@ -1,0 +1,49 @@
+# Mycelium evaluator stack — 5-minute "see the operator UX" demo.
+#
+# This is NOT the production distributed-inference mesh. It's a single
+# CPU-only container that serves a brand-coherent replica of the operator
+# UI + ops dashboard with synthetic-but-interactive worker state.
+#
+# Real production stack: 6 GPU workers + coordinator + Gemma-4-26B FP8.
+# See docs/INSTALL.md.
+#
+# Usage:
+#   docker compose -f docker-compose.evaluator.yaml up
+#   open http://localhost:8094/             # operator chat UI
+#   open http://localhost:8094/dashboard    # ops dashboard with kill/respawn
+#
+# Requires only Docker. No GPU. No model checkpoint. ~50 MB image.
+#
+# Copyright (c) 2024-2026 Jesse Morgan / Thornveil LLC
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+services:
+  mycelium-evaluator:
+    build:
+      context: ./evaluator
+      dockerfile: Dockerfile
+    image: mycelium-evaluator:1.0
+    container_name: mycelium-evaluator
+    restart: unless-stopped
+    ports:
+      - "8094:8094"
+    environment:
+      MYCELIUM_EVALUATOR: "1"
+      # ---- Real-LLM proxy mode (optional) ----
+      # Uncomment + edit to proxy chat-completions to your local LLM.
+      # The dashboard + operator UX stay synthetic; only the chat responses
+      # become real. Works with anything OpenAI-compat: Ollama, LM Studio,
+      # llama-server, vLLM, etc. On Mac/Windows use host.docker.internal;
+      # on Linux either use --network host or run the LLM in a sibling
+      # container.
+      #
+      # MYCELIUM_BACKEND_URL: "http://host.docker.internal:11434"   # Ollama
+      # MYCELIUM_BACKEND_MODEL: "llama3.2:3b"                       # optional model override
+      # MYCELIUM_BACKEND_API_KEY: "${OPENAI_API_KEY:-}"             # optional bearer token
+      # MYCELIUM_BACKEND_TIMEOUT: "120"                              # seconds, default 120
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8094/healthz', timeout=2)"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s

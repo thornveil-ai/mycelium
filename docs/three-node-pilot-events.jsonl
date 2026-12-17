@@ -1,0 +1,9 @@
+{"ts":"2026-05-08T04:09:04Z","kind":"demo_start","detail":{"ports":[18200,18201,18202]}}
+{"ts":"2026-05-08T04:09:36Z","kind":"post_discovery","detail":{"node1":"node=pilot-node-1 port=18200 peers=2/2 status=healthy","node2":"node=pilot-node-2 port=18201 peers=2/2 status=healthy","node3":"node=pilot-node-3 port=18202 peers=2/2 status=healthy"}}
+{"ts":"2026-05-08T04:09:37Z","kind":"ddil_inject","detail":{"phase":"D1","netem":"delay 200ms jitter 50ms"}}
+{"ts":"2026-05-08T04:09:40Z","kind":"ddil_inject","detail":{"phase":"D2","netem":"delay 200ms loss 30%"}}
+{"ts":"2026-05-08T04:09:52Z","kind":"ddil_probe","detail":{"phase":"D2","probes_ok":3,"probes_total":5}}
+{"ts":"2026-05-08T04:09:52Z","kind":"ddil_inject","detail":{"phase":"D3","netem":"rate 64kbit"}}
+{"ts":"2026-05-08T04:10:29Z","kind":"ddil_post_d3","detail":{"node1":"node=pilot-node-1 port=18200 peers=2/2 status=healthy","node3":"node=pilot-node-3 port=18202 peers=2/2 status=healthy"}}
+{"ts":"2026-05-08T04:11:04Z","kind":"recovery","detail":{"node1":"node=pilot-node-1 port=18200 peers=2/2 status=healthy","node2":"node=pilot-node-2 port=18201 peers=2/2 status=healthy","node3":"node=pilot-node-3 port=18202 peers=2/2 status=healthy"}}
+{"ts":"2026-05-08T04:11:04Z","kind":"demo_complete","detail":{}}

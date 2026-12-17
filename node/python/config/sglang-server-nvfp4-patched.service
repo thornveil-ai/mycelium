@@ -1,0 +1,21 @@
+[Unit]
+Description=SGLang Inference Server (Qwen3.5-122B-A10B NVFP4 + SM120 FP4 Patch)
+After=network.target
+
+[Service]
+Type=simple
+User=exx
+Group=exx
+Environment=CUDA_VISIBLE_DEVICES=0
+Environment=SGLANG_MAMBA_CONV_DTYPE=float16
+Environment=PYTHONSTARTUP=/opt/rigrun/lib/sglang_fp4_startup.py
+ExecStart=/opt/rigrun-venv/bin/python3 -m sglang.launch_server --model-path /models/Qwen3.5-122B-A10B-NVFP4 --port 8080 --host 0.0.0.0 --quantization compressed-tensors --context-length 131072 --dtype float16 --mamba-ssm-dtype float16 --trust-remote-code --mem-fraction-static 0.88 --max-total-tokens 200000 --attention-backend triton --tool-call-parser qwen3_coder --kv-cache-dtype fp8_e5m2
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=600
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sglang-server
+
+[Install]
+WantedBy=multi-user.target

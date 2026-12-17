@@ -1,0 +1,347 @@
+\documentclass[11pt]{article}
+
+% ============================================================================
+%  Tetrahedral Connectivity and Observable Convergence for Resilient Mesh C2
+%  Thornveil LLC / Mycelium
+% ============================================================================
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage[expansion=false]{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\definecolor{thornveil}{RGB}{20,30,48}
+\definecolor{accent}{RGB}{0,120,140}
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\Large\bfseries\color{thornveil}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{accent}}{\thesubsection}{0.6em}{}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+
+\title{\vspace{-2em}\textbf{A $k$-Connectivity Floor with Observable Convergence\\
+\large A Survivable, Self-Healing, Explainable Fabric for Decentralized Command and Control}}
+\author{Thornveil LLC \;|\; Mycelium Convergence Interconnected Network (CIN)}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Decentralized command-and-control (CJADC2) faces a standing tension: tactical survivability
+and autonomy are won by removing central coordinators, yet removing them is precisely what
+sacrifices \emph{observability}, \emph{explainability}, and \emph{operational
+predictability}---the properties commanders require to trust a system in conflict. We resolve
+this tension not with new mathematics but by \textbf{composing three established results into
+one enforced, observable invariant.} (i) A $k$-vertex-connectivity floor (default $k=3$, the
+complete graph $K_4$) guarantees survival of any $k-1$ simultaneous failures with zero loss
+of reachability (Menger) and admits a hub-free growth rule. (ii)~\emph{Convergence speed} comes from a \emph{separate} property---\emph{expansion}:
+having each node bond to $k$ \emph{randomly chosen} peers yields a near-Ramanujan graph whose
+spectral gap $\lambda_2$ is bounded below \emph{independently of} $N$ (Friedman), which bounds
+gossip mixing time and hence reconvergence time of conflict-free replicated state (Boyd et
+al.). We are explicit that $k$-connectivity alone does \emph{not} give a $\lambda_2$ floor
+($\lambda_2 \le \kappa(G)$; Fiedler) --- survivability and convergence-rate are two distinct
+properties, not conflated.
+(iii) A single scalar---\textbf{divergence energy} $E$, a Lyapunov function on the CRDT
+join-semilattice---is computed independently at every node and drains monotonically to zero
+as the mesh agrees on one operational truth, with a bounded-time guarantee under stated
+assumptions and an explicit flag when they are violated. Each ingredient is textbook; the
+contribution is enforcing the connectivity floor as a membership invariant bound to
+zero-trust (mTLS/SPIFFE) identity, and exposing convergence as a live, falsifiable
+measurement. We are aware of no deployed system that does this. The remainder of this note is
+deliberately explicit about which claims are classical (cited) and which are engineering.
+\end{abstract}
+
+\noindent\textbf{What this is, in one sentence.} \emph{Keep the mesh at least
+$3$-connected, route conflict-free replicated state over the resulting disjoint paths, and
+publish a Lyapunov ``distance-to-agreement'' number per node; connectivity then provably
+bounds how fast that number reaches zero.} Everything below is the justification.
+\vspace{0.4em}
+
+\noindent\textbf{What is classical vs.\ what is ours.}
+\begin{center}\small
+\begin{tabular}{@{}p{0.52\textwidth}p{0.42\textwidth}@{}}
+\toprule
+\textbf{Classical (cited, not claimed)} & \textbf{Engineering contribution} \\
+\midrule
+$k$-connectivity $\Rightarrow$ tolerate $k{-}1$ failures (Menger); disjoint-path computation
+(Suurballe); expander spectral gap $\Rightarrow$ mixing time (Friedman; Boyd et al.); CRDT safety
+(Shapiro et al.). &
+Enforcing the floor as a \emph{membership invariant} bound to mTLS identity; deriving a
+reconvergence \emph{ceiling} from the same floor; exposing a live divergence-energy gauge
+that flags when the bound's assumptions break. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The Problem}
+
+A CJADC2 network is a time-varying directed graph $G(t) = (V, E(t))$: nodes are intermittently
+connected; links carry cost, trust, bandwidth, latency, loss, and classification constraints.
+A mission object is not routed to an IP address---it is \emph{replicated} to an authorized
+receiver set $R$ under policy $P$, and authorized nodes must \emph{converge on the same
+operational truth}. The objective is to maximize delivery probability and state convergence
+while minimizing latency, exposure, and dependence on any single node:
+\begin{equation}
+\min \; J \;=\; \alpha L + \beta B + \gamma X + \delta S - \eta C,
+\label{eq:objective}
+\end{equation}
+where $L$ is latency, $B$ bandwidth cost, $X$ exposure risk, $S$ single-point dependency, and
+$C$ convergence confidence, subject to policy, classification-path validity, a delivery-
+probability threshold, and---critically---\emph{no required node above a betweenness-centrality
+failure threshold}.
+
+The survivability half of \eqref{eq:objective} ($S$, and the centrality constraint) is
+addressed by decentralization. The half that decentralization \emph{breaks}---predictability
+and explainability ($C$, made \emph{observable})---is the gap this paper closes.
+
+\section{The Connectivity Floor: Provable No Single Point of Failure}
+
+\subsection{The unit of survivability}
+The smallest structure with a provable (not asserted) absence of single points of failure is
+the complete graph on four nodes, $K_4$. It has no center: every node has degree three, and
+vertex-connectivity $\kappa(K_4)=3$. (Geometrically $K_4$ is the $1$-skeleton of a
+tetrahedron; the geometry is incidental---the property we use is purely graph-theoretic, and
+nothing in this paper depends on any embedding, angle, or curvature.)
+
+\begin{theorem}[Menger, 1927]
+In a graph with vertex-connectivity $\kappa$, every pair of nodes is joined by $\kappa$
+internally vertex-disjoint paths. Consequently a $\kappa$-connected network remains connected
+after the failure of any $\kappa-1$ nodes.
+\end{theorem}
+
+\noindent Applied to the tetrahedral floor:
+\begin{proposition}
+A mesh maintaining a $K_4$ connectivity floor ($\kappa \ge 3$) survives the loss of any two
+nodes or links with zero loss of reachability, and contains no node whose removal disconnects
+it---eliminating betweenness-centrality chokepoints by construction.
+\end{proposition}
+
+\subsection{Replication tiers}
+The connectivity floor generalizes to a tiered survivability policy. A $k$-connected mesh
+tolerates $k-1$ simultaneous failures and provides $k$ disjoint dissemination paths:
+
+\begin{center}
+\begin{tabular}{@{}clcl@{}}
+\toprule
+\textbf{Tier} & \textbf{Property} & \textbf{Failures tolerated} & \textbf{Use} \\
+\midrule
+$1{:}3$ & $3$-connected (tetrahedral floor) & any $2$ & default tactical \\
+$1{:}4$ & $4$-connected & any $3$ & hardened \\
+$1{:}5$ & $5$-connected & any $4$ & strategic / key material \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Finding the disjoint paths is a solved problem: Suurballe's algorithm (1974) and the
+Suurballe--Tarjan refinement (1984) compute $k$ disjoint shortest paths in $k$ shortest-path
+iterations. The contribution here is not computing them but \emph{enforcing} the floor as a
+membership invariant: a node is not admitted to converged status until it holds $\ge k$
+node-disjoint, mutually authenticated sessions.
+
+\subsection{Hub-free growth: random $k$-regular bonding}
+The growth rule is: \emph{every joining node bonds to $k$ existing members chosen
+(pseudo-)randomly} (default $k=3$). This simultaneously (a) preserves the $k$-connectivity
+floor for survivability and (b)---crucially---produces a \emph{random $k$-regular graph},
+which by Friedman's theorem is near-Ramanujan: its spectral gap $\lambda_2$ is bounded below
+by a constant \emph{independent of mesh size $N$} with high probability. Both properties hold
+with no central node at any scale.
+
+\paragraph{Why not a tetra-helix.} Face-stacking tetrahedra into a Boerdijk--Coxeter helix
+also preserves local $3$-connectivity, but it is a \emph{thickened linear chain}: diameter
+grows as $O(N)$ and $\lambda_2$ decays as $\Theta(1/N^2)$. A helix is therefore \emph{not}
+an expander and would destroy the convergence-rate guarantee of \S3 at scale. Random
+$k$-regular bonding is what makes the spectral gap survive growth; the geometric helix is
+explicitly rejected for this reason.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=1.5,every node/.style={circle,draw=thornveil,fill=accent!15,
+   minimum size=6mm,inner sep=0pt,font=\small}]
+  \node (a) at (0,0) {A};
+  \node (b) at (2,0) {B};
+  \node (c) at (1,1.6) {C};
+  \node (d) at (1,0.55) {D};
+  \draw[thornveil,thick] (a)--(b)--(c)--(a);
+  \draw[accent,thick] (d)--(a); \draw[accent,thick] (d)--(b); \draw[accent,thick] (d)--(c);
+\end{tikzpicture}
+\caption{$K_4$: four nodes, six edges, no center. Any two vertices (or edges) may be removed
+and the remaining graph stays connected (Menger, $\kappa=3$). This is the minimal
+no-single-point-of-failure cell of the fabric.}
+\end{figure}
+
+\section{The Bridge: Connectivity Bounds Convergence Speed}
+
+State convergence uses conflict-free replicated data types (CRDTs). Each mission object is a
+join-semilattice $(\mathcal{S},\sqcup)$ whose merge is associative, commutative, and
+idempotent:
+\begin{equation}
+a \sqcup b = b \sqcup a, \qquad (a \sqcup b)\sqcup c = a \sqcup (b \sqcup c), \qquad a \sqcup a = a.
+\end{equation}
+This guarantees \emph{safety}: replicas that have observed the same updates reach an identical
+state without central arbitration. It does \emph{not} guarantee \emph{liveness}: that updates
+propagate, or how fast, on a contested network. The following chain supplies the missing
+liveness bound and, decisively, ties it to the survivability structure of Section~2.
+
+\begin{enumerate}[leftmargin=2.2em,label=\textbf{(\arabic*)}]
+\item \textbf{Expansion $\Rightarrow$ spectral gap.} Note first that $k$-connectivity does
+\emph{not} by itself give a useful $\lambda_2$ floor: the only general relation is
+$\lambda_2 \le \kappa(G) \le \delta(G)$ (Fiedler), an \emph{upper} bound. The floor comes
+from a separate property---\emph{expansion}. A random $k$-regular overlay (the growth rule
+of \S2.3) is near-Ramanujan (Friedman 2008): $\lambda_2 \ge k - 2\sqrt{k-1} - o(1)$,
+a positive constant \emph{independent of $N$}, with high probability.
+\item \textbf{Spectral gap $\Rightarrow$ mixing time.} Randomized gossip / distributed
+averaging converges in $O(1/\lambda_2)$ rounds (Boyd, Ghosh, Prabhakar, Shah, 2006). With a
+constant $\lambda_2$ from expansion, this is $O(1)$ rounds per unit of progress and
+$O(\log N)$ overall---scaling that a diameter-$O(N)$ helix could not provide.
+\item \textbf{Mixing time $\Rightarrow$ CRDT reconvergence.} Anti-entropy dissemination over
+the same graph inherits the mixing bound: after the last write, divergence decays to zero in
+$O\!\left(\tfrac{1}{\lambda_2}\log N\right)$ rounds.
+\end{enumerate}
+
+\begin{theorem}[Survivability implies bounded reconvergence]
+Maintaining the tetrahedral connectivity floor simultaneously guarantees survival of $k-1$
+failures (Menger), while the \emph{separate} expander property of the random $k$-regular
+overlay yields a reconvergence-time ceiling $O\!\left(\tfrac{1}{\lambda_2}\log N\right)$ with
+$\lambda_2$ bounded below independently of $N$. The two guarantees come from two distinct
+topological properties of the same growth rule---survivability from connectivity,
+convergence-rate from expansion---not from conflating them.
+\end{theorem}
+
+\paragraph{Honesty clause.} The reconvergence bound is conditional: it holds while the
+connectivity floor is satisfied, per-link loss is bounded, and clock skew is bounded. Under
+active jamming these assumptions may fail, degrading the guarantee from deterministic to
+probabilistic. The fabric's instrumentation (Section~4) \emph{detects and surfaces} this
+condition rather than concealing it---which is itself the explainability property
+commanders require.
+
+\section{Observable Convergence: The Divergence-Energy Metric}
+
+\begin{definition}[Divergence energy]
+Let $P$ be the set of peers known to a node and, for each replicated object $o$, let
+$\mathit{vv}_o[\,\cdot\,]$ denote its per-replica version vector. The node's divergence energy is
+\begin{equation}
+E \;=\; \sum_{o}\;\sum_{p \in P}\; \big\lVert\, \mathit{vv}_o[\text{self}] - \mathit{vv}_o[p]\,\big\rVert_1 .
+\end{equation}
+\end{definition}
+
+\noindent $E \ge 0$; $E = 0$ if and only if every tracked replica is version-identical
+(converged); and, absent new writes, every merge strictly decreases an $L_1$ term, so $E$ is
+monotone non-increasing---a Lyapunov function descending the semilattice toward the join. New
+writes raise $E$, correctly signalling live activity. Normalizing against a sliding-window
+peak yields a stable $0\text{--}1$ operator gauge, and $\{E \le \tau\}$ defines
+``operationally converged.''
+
+\paragraph{What the operator sees.} A single dial drains to zero as the mesh agrees; a
+survivability chip shows the current connectivity $k$ against the policy floor; an
+estimated-time-to-converge reads $O\!\left(\tfrac{1}{\lambda_2}\log N\right)$ and greys out,
+with an explicit ``degraded'' caption, the moment the connectivity floor or loss assumptions
+are violated. Survivability and convergence become \emph{numbers on a screen}, not articles of
+faith.
+
+\section{Zero-Trust Integration}
+
+Identity is established by mutual TLS: each node's stable identifier is its client
+certificate (SPIFFE-style workload identity). Three consequences align the fabric with
+zero-trust doctrine:
+\begin{itemize}[leftmargin=1.4em]
+\item \textbf{Disjointness by identity, not address.} The $k$ disjoint paths are disjoint by
+authenticated peer identity, so two paths sharing a physical medium but terminating at distinct
+authenticated peers still count as independent---the honest unit of survivability, and the
+basis for routing on \emph{semantic object identity} rather than IP destination.
+\item \textbf{Policy bound to the object.} Access policy travels with each replicated object as
+a convergent (remove-wins) CRDT, enforced at every node without a central policy server.
+\item \textbf{Self-healing floor.} When measured connectivity drops below the policy floor, the
+node opens new disjoint authenticated sessions to restore it---the distributed
+$k$-connectivity maintenance pattern, executed continuously.
+\end{itemize}
+
+\section{Live Demonstration}
+
+The fabric is observable end-to-end in a four-node configuration:
+\begin{enumerate}[leftmargin=1.6em]
+\item At rest the gauge reads $E\approx 0$ (converged), connectivity $k=3$ at floor.
+\item A burst of writes on one node raises $E$ visibly; it then drains to zero within the
+predicted time---the mesh is seen to agree.
+\item A partition (node or link severed) reduces $k$; while $k$ remains at or above the floor,
+$E$ still drains, more slowly---survivability and convergence are simultaneously visible. If
+$k$ falls below the floor, the gauge flags degraded operation and the time-bound greys out.
+\item On heal, $k$ recovers, the bound returns, and $E$ drains to zero.
+\end{enumerate}
+\noindent No single point of failure---and an operator can \emph{watch it agree}.
+
+\section{Conclusion}
+
+The hard problem in decentralized C2 is not survivability alone; it is survivability
+\emph{without} losing observability and predictability. We close that gap by composing
+three established results---Menger connectivity, the spectral-gap/mixing-time bound, and CRDT
+convergence---into one invariant that is \emph{enforced} (the tetrahedral floor),
+\emph{bounded} (reconvergence ceiling from the same floor), and \emph{observed} (the
+divergence-energy gauge), all bound to zero-trust identity. The primitives are textbook; the
+contribution is their enforced, identity-bound, and observable composition---a mesh that has
+no single point of failure and that a commander can trust because its agreement on truth is a
+live, falsifiable measurement.
+
+\vfill
+\begin{center}\small\color{thornveil}
+Thornveil LLC --- Mycelium CIN --- distribution per originator.
+\end{center}
+
+\section*{References}
+\small
+Classical results are cited to their original venues; engineering and recent corroborating
+work include retrieval URLs (verified 2026-05-31).
+\begin{enumerate}[leftmargin=1.6em,itemsep=1.5pt]
+\item K.~Menger. Zur allgemeinen Kurventheorie. \emph{Fundamenta Mathematicae} 10:96--115, 1927.
+  \emph{(Connectivity $\Leftrightarrow$ disjoint paths.)}
+\item M.~Fiedler. Algebraic connectivity of graphs. \emph{Czechoslovak Math.\ Journal}
+  23(2):298--305, 1973. \emph{($\lambda_2 \le \kappa(G) \le \delta(G)$: connectivity is an
+  UPPER bound on $\lambda_2$, hence a $\lambda_2$ floor needs expansion, not connectivity.)}
+\item J.~Friedman. A proof of Alon's second eigenvalue conjecture. \emph{Mem.\ AMS}, 2008.
+  \emph{(Random $k$-regular graphs are near-Ramanujan: $\lambda_2 \ge k-2\sqrt{k-1}-o(1)$,
+  constant in $N$ — the actual source of the spectral-gap floor.)}
+\item J.~W.~Suurballe. Disjoint paths in a network. \emph{Networks} 4(2):125--145, 1974;
+  J.~W.~Suurballe, R.~E.~Tarjan, \emph{Networks} 14(2):325--336, 1984.
+  Reference implementation: JGraphT \texttt{SuurballeKDisjointShortestPaths},
+  \url{https://jgrapht.org/}.
+\item S.~Boyd, A.~Ghosh, B.~Prabhakar, D.~Shah. Randomized gossip algorithms.
+  \emph{IEEE Trans.\ Information Theory} 52(6):2508--2530, 2006.
+  \emph{(Mixing time $=O(1/\lambda_2)$.)}
+\item M.~Shapiro, N.~Pregui\c{c}a, C.~Baquero, M.~Zawirski. Conflict-free replicated data
+  types. \emph{SSS} 2011. Delta-state CRDTs: P.~S.~Almeida, A.~Shoker, C.~Baquero, 2018,
+  \url{https://arxiv.org/pdf/1603.01529}.
+\item A.~Cornejo, N.~Lynch. Fault-tolerance through $k$-connectivity. \emph{Workshop on
+  Network Science and Systems Issues in Multi-Robot Autonomy}, ICRA 2010.
+  \url{https://groups.csail.mit.edu/tds/papers/Cornejo/NETSS-ICRA10-paper11.pdf}.
+  Companion (local detection): OPODIS 2010,
+  \url{https://groups.csail.mit.edu/tds/papers/Cornejo/OPODIS10.pdf}.
+\item Distributed $k$-connectivity maintenance for arbitrary $k$ on mobile/churning networks,
+  2021. \url{https://arxiv.org/pdf/2104.02783}.
+\item Overlay mesh of $k$ trees for $k$ edge-disjoint paths (survivability by construction):
+  \url{https://homes.cs.washington.edu/~arvind/overlay.htm}; ``Notions of Connectivity in
+  Overlay Networks,'' \url{https://arxiv.org/pdf/1601.01104}; ``Increasing Network Resilience
+  Through Dynamic Routing with Disjoint Paths,'' IEEE 2024,
+  \url{https://ieeexplore.ieee.org/document/10619871/}.
+\item Policy bound to the object (convergent access control): ``Policy-CRDT: Conflict-Free
+  Replicated Data Type with Remove-Wins Strategy for Convergent Access Control in Asynchronous
+  Environments,'' 2025. \url{https://www.preprints.org/manuscript/202512.1467}.
+\item Zero-trust workload identity (mTLS/SPIFFE/SPIRE) for disjointness-by-identity:
+  \url{https://www.haproxy.com/blog/zero-trust-mtls-automation-with-haproxy-and-spiffe-spire}.
+\item \emph{(Complementary, optional addressing layer---not required for the results above.)}
+  Geometric/greedy routing under failure: resilient hyperbolic routing via Ricci flow
+  (jamming-resilient), \url{https://homepages.inf.ed.ac.uk/rsarkar/papers/hyperbolic.pdf};
+  current failure-mode analysis, IFIP CNSM 2025,
+  \url{https://dl.ifip.org/db/conf/cnsm/cnsm2025/1571195911.pdf}.
+\item H.~S.~M.~Coxeter; A.~H.~Boerdijk. The tetrahelix --- cited only to be REJECTED as the
+  growth topology: diameter $O(N)$, $\lambda_2 = \Theta(1/N^2)$, not an expander. Original:
+  1948/1985. \emph{(Used only as a $\ge 3$-bonding growth rule; no metric claim.)}
+\end{enumerate}
+
+\end{document}

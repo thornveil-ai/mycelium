@@ -1,0 +1,89 @@
+# =============================================================================
+# RigRun Configuration: CUI (Controlled Unclassified Information) Environment
+# =============================================================================
+# CUI-appropriate settings per NIST 800-171 and CMMC Level 2.
+# Cloud routing restricted, FIPS mode enabled, MFA required.
+#
+# Deploy to:
+#   Windows: %PROGRAMDATA%\rigrun\config.toml
+#   Linux:   /etc/rigrun/config.toml
+# =============================================================================
+
+# Fields that users CANNOT override (enforced by admin policy)
+admin_lock_fields = [
+    "security.classification",
+    "security.fips_mode",
+    "security.mfa_required",
+    "security.mfa_enabled",
+    "security.audit_enabled",
+    "security.halt_on_audit_failure",
+    "security.consent_required",
+    "security.banner_enabled",
+    "security.tls_min_version",
+    "security.encryption_enabled",
+    "security.encrypt_config",
+    "security.encrypt_cache",
+    "security.spillage_detection",
+    "routing.paranoid_mode",
+]
+
+[config]
+version = "1.0.0"
+default_model = "qwen3:14b"
+
+[config.routing]
+default_mode = "auto"
+max_tier = "sonnet"                 # Restrict to Sonnet max for CUI cost control
+paranoid_mode = false               # Cloud allowed but restricted
+offline_mode = false
+auto_prefer_local = true            # Prefer local to minimize data exposure
+auto_max_cost = 5.0                 # Max 5 cents per query
+auto_fallback = "local"
+
+[config.local]
+ollama_url = "http://127.0.0.1:11434"
+ollama_model = "qwen3:14b"
+
+[config.cloud]
+default_model = "anthropic/claude-3.5-sonnet"
+
+[config.security]
+session_timeout_secs = 900          # 15 minutes (stricter for CUI)
+audit_enabled = true
+audit_log_path = ""                 # Default ~/.rigrun/audit.log
+banner_enabled = true               # Classification banner required
+classification = "CUI"
+consent_required = true             # AC-8: Consent required
+session_lock_enabled = true         # AC-11: Session lock required
+session_lock_max_attempts = 3
+max_login_attempts = 3              # AC-7: 3 attempts per DoD STIG
+lockout_duration_minutes = 15       # AC-7: 15 minute lockout
+lockout_enabled = true
+auth_session_duration_hours = 8
+mfa_enabled = true                  # IA-2(1): MFA enabled
+mfa_required = true                 # IA-2(1): MFA mandatory for CUI
+mfa_grace_period_secs = 0           # No grace period
+halt_on_audit_failure = true        # AU-5: Halt on audit failure
+fips_mode = true                    # SC-13: FIPS 140-2 required
+tls_min_version = "TLS1.2"         # SC-17: Minimum TLS 1.2
+certificate_pinning = false
+spillage_detection = true           # IR-9: Scan for classification markers
+spillage_action = "block"           # IR-9: Block on spillage detection
+encryption_enabled = true           # SC-28: Encryption at rest
+encrypt_config = true
+encrypt_cache = true
+encrypt_audit = false
+integrity_check_on_startup = true   # SI-7: Integrity verification
+
+[config.cache]
+enabled = true
+ttl_hours = 12                      # Shorter TTL for CUI
+max_size = 5000
+semantic_enabled = true
+semantic_threshold = 0.95           # Higher threshold for CUI accuracy
+
+[config.ui]
+theme = "dark"
+show_cost = true
+show_tokens = true
+compact_mode = false

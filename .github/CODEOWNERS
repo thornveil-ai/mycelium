@@ -1,0 +1,47 @@
+# Mycelium — distributed P2P AI mesh
+# Proprietary, private. Trade-secret-grade core. SOCPAC customer-deployed.
+# Drop into thornveil-ai/mycelium/.github/CODEOWNERS at migration time.
+
+# Default owner
+* @thornveil-ai/engineering
+
+# Trade-secret core — admin review required on every change
+/node/go-server/internal/mesh/expert.go         @jeranaias
+/node/go-server/internal/mesh/expert_proxy.go   @jeranaias
+/node/go-server/internal/mesh/coordinator.go    @jeranaias
+/node/go-server/internal/mesh/style.go          @jeranaias
+/node/go-server/internal/mesh/poi.go            @jeranaias
+
+# Mesh package broader — engineering with admin co-signoff
+/node/go-server/internal/mesh/                  @thornveil-ai/engineering @jeranaias
+
+# Python expert reference impl — agents team + admin
+/node/python/lib/expert_server*.py              @thornveil-ai/agents @jeranaias
+/node/python/lib/gemma4_*.py                    @thornveil-ai/agents @jeranaias
+/node/python/lib/proof_of_inference.py          @thornveil-ai/agents @jeranaias
+/node/python/lib/style_consistency.py           @thornveil-ai/agents @jeranaias
+
+# Router + classification
+/node/go-server/internal/router/                @thornveil-ai/engineering
+/node/go-server/internal/classification/        @thornveil-ai/security
+
+# Security stack
+/node/go-server/internal/auth/                  @thornveil-ai/security
+/node/go-server/internal/security/              @thornveil-ai/security
+
+# Backends
+/node/go-server/internal/backend/               @thornveil-ai/engineering
+
+# SOCPAC customer-specific docs and configs
+/docs/SOCPAC-*.md                               @jeranaias
+/docs/THREAT-MODEL-SOCPAC.md                    @jeranaias @thornveil-ai/security
+
+# Deploy / release / signing
+/deploy/                                         @thornveil-ai/engineering @jeranaias
+/.github/workflows/release.yml                  @jeranaias
+/EXPORT_CONTROLS.md                             @jeranaias
+/LICENSE                                         @jeranaias
+/NOTICE                                          @jeranaias
+
+# Build artifacts that shouldn't be in git — admin only
+/node/go-server/*.exe                           @jeranaias

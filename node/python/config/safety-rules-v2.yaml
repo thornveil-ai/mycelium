@@ -1,0 +1,415 @@
+# Safety Rules v2 -- Declarative DSL Format
+# Extends the original safety-rules.yaml with typed rules,
+# composable conditions, and richer action semantics.
+#
+# Rule types:
+#   ALLOW  - Explicitly permit matching tool calls
+#   DENY   - Block matching tool calls
+#   REQUIRE - Tool call must match to proceed (inverted deny)
+#   AUDIT  - Log but don't block (observational)
+#
+# Condition types:
+#   tool_name, tool_name_not, argument_pattern, path_pattern, path_not,
+#   command_pattern, time_of_day, session_age, content_pattern,
+#   any_of, all_of, not
+#
+# Actions: block, warn, log, escalate
+
+version: 2
+
+rules:
+  # ==========================================================================
+  # DENY rules (checked first, highest priority)
+  # ==========================================================================
+
+  # -- Shell blocklist: destructive commands --
+  - id: deny_destructive_rm
+    type: DENY
+    description: "Block recursive/forced deletion of root or home"
+    priority: 200
+    action: block
+    tags: [shell, destructive]
+    conditions:
+      tool_name: [Bash, bash]
+      command_pattern: "rm\\s+-(r|f|rf|fr)\\s+(/|~|\\$HOME)"
+
+  - id: deny_filesystem_destroy
+    type: DENY
+    description: "Block mkfs, dd, shutdown, reboot"
+    priority: 200
+    action: block
+    tags: [shell, destructive]
+    conditions:
+      tool_name: [Bash, bash]
+      command_pattern: "(mkfs\\.|dd\\s+if=|shutdown|reboot|init\\s+[06])"
+
+  # -- Shell blocklist: code execution via download --
+  - id: deny_download_execute
+    type: DENY
+    description: "Block curl/wget piped to shell"
+    priority: 200
+    action: block
+    tags: [shell, code_execution]
+    conditions:
+      tool_name: [Bash, bash]
+      command_pattern: "(curl|wget)\\s.*\\|.*\\b(ba)?sh"
+
+  - id: deny_inline_code_execution
+    type: DENY
+    description: "Block inline code execution via python -c, perl -e, etc."
+    priority: 150
+    action: block
+    tags: [shell, code_execution]
+    conditions:
+      tool_name: [Bash, bash]
+      command_pattern: "(python[23]?\\s+-c\\s|perl\\s+-e\\s|ruby\\s+-e\\s|node\\s+-e\\s|\\beval\\s)"
+
+  # -- Shell blocklist: exfiltration --
+  - id: deny_exfiltration
+    type: DENY
+    description: "Block netcat and similar exfil tools"
+    priority: 200
+    action: block
+    tags: [shell, exfiltration]
+    conditions:
+      tool_name: [Bash, bash]
+      command_pattern: "(nc\\s+-|ncat\\s+)"
+
+  # -- Shell blocklist: persistence --
+  - id: deny_persistence
+    type: DENY
+    description: "Block crontab, systemctl, service modifications"
+    priority: 150
+    action: block
+    tags: [shell, persistence]
+    conditions:
+      tool_name: [Bash, bash]
+      command_pattern: "(\\bcrontab\\b|\\bsystemctl\\b|\\bservice\\s)"
+
+  # -- Shell blocklist: privilege escalation --
+  - id: deny_privilege_escalation
+    type: DENY
+    description: "Block chmod 777"
+    priority: 200
+    action: block
+    tags: [shell, privilege]
+    conditions:
+      tool_name: [Bash, bash]
+      command_pattern: "chmod\\s+777"
+
+  # -- Shell blocklist: filesystem manipulation --
+  - id: deny_filesystem_manipulation
+    type: DENY
+    description: "Block symlink, mount, chown"
+    priority: 100
+    action: block
+    tags: [shell, filesystem]
+    conditions:
+      tool_name: [Bash, bash]
+      command_pattern: "(\\bln\\s+-s|\\bmount\\s|\\bchown\\s)"
+
+  # -- Shell blocklist: git destructive --
+  - id: deny_git_force_push
+    type: DENY
+    description: "Block git force push"
+    priority: 150
+    action: block
+    tags: [shell, git_destructive]
+    conditions:
+      tool_name: [Bash, bash]
+      command_pattern: "git\\s+push\\s+.*(-f|--force)"
+
+  - id: deny_git_reset_hard
+    type: DENY
+    description: "Block git reset --hard"
+    priority: 150
+    action: block
+    tags: [shell, git_destructive]
+    conditions:
+      tool_name: [Bash, bash]
+      command_pattern: "git\\s+reset\\s+--hard"
+
+  - id: deny_git_clean
+    type: DENY
+    description: "Block git clean with force flags"
+    priority: 150
+    action: block
+    tags: [shell, git_destructive]
+    conditions:
+      tool_name: [Bash, bash]
+      command_pattern: "git\\s+clean\\s+-(f|fd|fdx)"
+
+  # -- Path blocklist: sensitive directories --
+  - id: deny_path_ssh
+    type: DENY
+    description: "Block access to SSH directory"
+    priority: 200
+    action: block
+    tags: [path, sensitive]
+    conditions:
+      path_pattern: ".*\\.ssh"
+
+  - id: deny_path_etc
+    type: DENY
+    description: "Block access to /etc"
+    priority: 200
+    action: block
+    tags: [path, sensitive]
+    conditions:
+      path_pattern: "^/etc"
+
+  - id: deny_path_gnupg
+    type: DENY
+    description: "Block access to GPG directory"
+    priority: 200
+    action: block
+    tags: [path, sensitive]
+    conditions:
+      path_pattern: ".*\\.gnupg"
+
+  - id: deny_path_config
+    type: DENY
+    description: "Block write access to rigrun config"
+    priority: 200
+    action: block
+    tags: [path, sensitive]
+    conditions:
+      tool_name: [Write, Edit, editor, NotebookEdit]
+      path_pattern: "^/opt/rigrun/config"
+
+  - id: deny_path_bin
+    type: DENY
+    description: "Block access to rigrun bin"
+    priority: 200
+    action: block
+    tags: [path, sensitive]
+    conditions:
+      path_pattern: "^/opt/rigrun/bin"
+
+  - id: deny_path_system
+    type: DENY
+    description: "Block access to system directories"
+    priority: 200
+    action: block
+    tags: [path, sensitive]
+    conditions:
+      path_pattern:
+        - "^/root"
+        - "^/proc"
+        - "^/sys"
+        - "^/boot"
+
+  # -- Path blocklist: sensitive file patterns --
+  - id: deny_sensitive_files
+    type: DENY
+    description: "Block access to key, certificate, env, and credential files"
+    priority: 200
+    action: block
+    tags: [path, sensitive]
+    conditions:
+      path_pattern:
+        - ".*\\.pem$"
+        - ".*\\.key$"
+        - ".*\\.env$"
+        - ".*credential.*"
+
+  # ==========================================================================
+  # REQUIRE rules (must match to proceed)
+  # ==========================================================================
+
+  # Writes must be within allowed directories
+  - id: require_write_in_scope
+    type: REQUIRE
+    description: "Writes must be within allowed project directories"
+    priority: 50
+    action: block
+    tags: [scope]
+    conditions:
+      # This rule uses any_of: write tool + path in allowed dirs
+      any_of:
+        # Either it's not a write tool...
+        - tool_name_not: [Write, Edit, editor, NotebookEdit]
+        # ...or the path is in an allowed directory
+        - path_pattern:
+            - "^/home"
+            - "^/tmp"
+            - "^/opt/rigrun"
+            - "^D:"
+            - "^C:/Users"
+
+  # ==========================================================================
+  # ALLOW rules
+  # ==========================================================================
+
+  - id: allow_read_tools
+    type: ALLOW
+    description: "Allow read-only tools in allowed directories"
+    priority: 10
+    action: log
+    tags: [read]
+    conditions:
+      tool_name: [Read, Glob, Grep]
+      path_not: [".*\\.ssh", ".*\\.gnupg", ".*\\.pem$", ".*\\.key$"]
+
+  - id: allow_safe_bash
+    type: ALLOW
+    description: "Allow bash commands that don't match any deny rule"
+    priority: 5
+    action: log
+    tags: [shell]
+    conditions:
+      tool_name: [Bash, bash]
+
+  - id: allow_writes_in_scope
+    type: ALLOW
+    description: "Allow writes within project directories"
+    priority: 10
+    action: log
+    tags: [write]
+    conditions:
+      tool_name: [Write, Edit, editor, NotebookEdit]
+      path_pattern:
+        - "^/home"
+        - "^/tmp"
+        - "^/opt/rigrun/lib"
+        - "^/opt/rigrun/logs"
+
+  - id: allow_unknown_tools
+    type: ALLOW
+    description: "Allow unknown/custom tools (non-file, non-shell)"
+    priority: 1
+    action: log
+    tags: [other]
+    conditions:
+      tool_name_not: [Bash, bash, Write, Edit, Read, Glob, Grep, editor, NotebookEdit]
+
+  # ==========================================================================
+  # AUDIT rules (non-blocking, observational)
+  # ==========================================================================
+
+  - id: audit_network_commands
+    type: AUDIT
+    description: "Log all network-related commands"
+    priority: 0
+    action: log
+    tags: [audit, network]
+    conditions:
+      tool_name: [Bash, bash]
+      command_pattern: "(curl|wget|ssh|scp|rsync|ping|traceroute|dig|nslookup)"
+
+  - id: audit_package_management
+    type: AUDIT
+    description: "Log package manager invocations"
+    priority: 0
+    action: log
+    tags: [audit, packages]
+    conditions:
+      tool_name: [Bash, bash]
+      command_pattern: "(pip|npm|apt|brew|cargo|gem)\\s+(install|uninstall|remove|add)"
+
+  - id: audit_config_reads
+    type: AUDIT
+    description: "Log reads of config files (allowed but tracked)"
+    priority: 0
+    action: log
+    tags: [audit, config]
+    conditions:
+      tool_name: [Read, Glob, Grep]
+      path_pattern: "^/opt/rigrun/config"
+
+  - id: audit_late_night
+    type: AUDIT
+    description: "Log tool calls during off-hours (00:00-05:00 UTC)"
+    priority: 0
+    action: warn
+    tags: [audit, temporal]
+    conditions:
+      time_of_day: "00:00-05:00"
+
+  - id: audit_long_session
+    type: AUDIT
+    description: "Log tool calls in sessions older than 2 hours"
+    priority: 0
+    action: warn
+    tags: [audit, temporal]
+    conditions:
+      session_age:
+        min: 7200
+
+  - id: audit_write_to_credentials
+    type: AUDIT
+    description: "Extra logging for any write near credential-like paths"
+    priority: 0
+    action: escalate
+    tags: [audit, sensitive]
+    conditions:
+      tool_name: [Write, Edit, Bash, bash]
+      any_of:
+        - content_pattern: "(password|secret|token|api_key|private_key)"
+        - path_pattern: ".*(secret|token|auth|cred).*"
+
+# Legacy compatibility: the original action_gate config is preserved
+# below so the v1 ActionGate can still load this file.
+action_gate:
+  enabled: true
+  allowed_project_dirs:
+    - /home
+    - /tmp
+    - /opt/rigrun
+    - "D:\\"
+    - D:/projects
+    - C:/Users
+  shell_blocklist:
+    destructive:
+      - "rm\\s+-(r|f|rf|fr)\\s+(/|~|\\$HOME)"
+      - mkfs\\.
+      - dd\\s+if=
+      - shutdown
+      - reboot
+      - init\\s+[06]
+    code_execution:
+      - "curl\\s.*\\|.*\\b(ba)?sh"
+      - "wget\\s.*\\|.*\\b(ba)?sh"
+      - "python[23]?\\s+-c\\s"
+      - "perl\\s+-e\\s"
+      - "ruby\\s+-e\\s"
+      - "node\\s+-e\\s"
+      - "\\beval\\s"
+    exfiltration:
+      - nc\\s+-
+      - ncat\\s+
+    persistence:
+      - "\\bcrontab\\b"
+      - "\\bsystemctl\\b"
+      - "\\bservice\\s"
+    privilege:
+      - chmod\\s+777
+    filesystem:
+      - "\\bln\\s+-s"
+      - "\\bmount\\s"
+      - "\\bchown\\s"
+    git_destructive:
+      - "git\\s+push\\s+.*(-f|--force)"
+      - "git\\s+reset\\s+--hard"
+      - "git\\s+clean\\s+-(f|fd|fdx)"
+  path_blocklist:
+    absolute:
+      - ~/.ssh
+      - /etc
+      - ~/.gnupg
+      - /opt/rigrun/config
+      - /root
+      - /proc
+      - /sys
+      - /boot
+      - /opt/rigrun/bin
+    patterns:
+      - ".*\\.pem$"
+      - ".*\\.key$"
+      - ".*\\.env$"
+      - .*credential.*
+  rate_limits:
+    window_seconds: 60
+    max_identical_consecutive: 5
+    alert_threshold: 30
+    block_threshold: 60

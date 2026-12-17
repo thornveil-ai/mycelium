@@ -1,0 +1,22 @@
+[Unit]
+Description=SGLang Inference Server (Qwen3.5-122B-A10B with RadixAttention)
+After=network.target
+
+[Service]
+Type=simple
+User=exx
+Group=exx
+Environment=CUDA_VISIBLE_DEVICES=0
+Environment=SGLANG_MAMBA_CONV_DTYPE=float16
+Environment=FLASHINFER_DISABLE_VERSION_CHECK=1
+Environment=SGLANG_DISABLE_CUDNN_CHECK=1
+ExecStart=/opt/rigrun-venv/bin/python3 -m sglang.launch_server --model-path /models/Qwen3.5-122B-A10B-GPTQ-Int4 --port 8080 --host 0.0.0.0 --quantization gptq_marlin --context-length 131072 --dtype float16 --mamba-ssm-dtype float16 --trust-remote-code --mem-fraction-static 0.85 --max-total-tokens 120000 --attention-backend triton --tool-call-parser qwen3_coder
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=600
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sglang-server
+
+[Install]
+WantedBy=multi-user.target

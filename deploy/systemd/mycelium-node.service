@@ -1,0 +1,70 @@
+[Unit]
+Description=Mycelium Node (v1.0)
+Documentation=https://github.com/jeranaias/mycelium
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=mycelium
+Group=mycelium
+
+ExecStart=/usr/local/bin/mycelium-node start
+ExecReload=/bin/kill -HUP $MAINPID
+
+Restart=on-failure
+RestartSec=10
+
+# Logging to journald + syslog for STIG SC-32 compliance.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mycelium-node
+SyslogLevelPrefix=true
+
+# ----- Filesystem hardening (NIST SC-39, AC-3, CM-7) -----
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/mycelium /var/log/mycelium
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+
+# ----- Process hardening (NIST CM-7, SI-3) -----
+NoNewPrivileges=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+MemoryDenyWriteExecute=true
+
+# ----- Capability allowlist (NIST AC-6 least privilege) -----
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+# ----- Network exposure (NIST AC-4 information flow control) -----
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+PrivateNetwork=false
+
+# ----- System call filter (NIST SC-39) -----
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @debug @reboot @swap
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+
+# ----- Resource limits -----
+MemoryMax=2G
+TasksMax=512
+LimitNOFILE=65536
+LimitNPROC=512
+
+[Install]
+WantedBy=multi-user.target

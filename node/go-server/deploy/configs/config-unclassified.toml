@@ -1,0 +1,74 @@
+# =============================================================================
+# RigRun Configuration: UNCLASSIFIED Environment
+# =============================================================================
+# Standard deployment for unclassified networks.
+# Cloud routing enabled, standard security posture.
+#
+# Deploy to:
+#   Windows: %PROGRAMDATA%\rigrun\config.toml
+#   Linux:   /etc/rigrun/config.toml
+# =============================================================================
+
+# Fields that users CANNOT override (enforced by admin policy)
+admin_lock_fields = [
+    "security.classification",
+    "security.audit_enabled",
+]
+
+[config]
+version = "1.0.0"
+default_model = "qwen3:14b"
+
+[config.routing]
+default_mode = "auto"
+max_tier = "opus"
+paranoid_mode = false
+offline_mode = false
+auto_prefer_local = false
+auto_max_cost = 0       # unlimited
+auto_fallback = "local"
+
+[config.local]
+ollama_url = "http://127.0.0.1:11434"
+ollama_model = "qwen3:14b"
+
+[config.cloud]
+default_model = "anthropic/claude-3.5-sonnet"
+
+[config.security]
+session_timeout_secs = 1800        # 30 minutes
+audit_enabled = true
+banner_enabled = false
+classification = "UNCLASSIFIED"
+consent_required = false
+session_lock_enabled = true
+session_lock_max_attempts = 3
+max_login_attempts = 5
+lockout_duration_minutes = 10
+lockout_enabled = true
+auth_session_duration_hours = 8
+mfa_enabled = false
+mfa_required = false                # MFA optional for unclassified
+mfa_grace_period_secs = 300         # 5 minute grace period
+halt_on_audit_failure = false
+fips_mode = false
+tls_min_version = "TLS1.2"
+spillage_detection = false
+spillage_action = "warn"
+encryption_enabled = true
+encrypt_config = true
+encrypt_cache = false
+encrypt_audit = false
+
+[config.cache]
+enabled = true
+ttl_hours = 24
+max_size = 10000
+semantic_enabled = true
+semantic_threshold = 0.92
+
+[config.ui]
+theme = "dark"
+show_cost = true
+show_tokens = true
+compact_mode = false

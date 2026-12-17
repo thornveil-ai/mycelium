@@ -1,0 +1,351 @@
+<!--
+  Copyright (c) 2024-2026 Jesse Morgan / Thornveil LLC
+  SPDX-License-Identifier: LicenseRef-Proprietary
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mycelium Node</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0d1117;
+    --fg: #c9d1d9;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --yellow: #d29922;
+    --red: #f85149;
+    --card: #161b22;
+    --border: #30363d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--fg);
+    margin: 0; padding: 24px;
+  }
+  h1, h2 { margin: 0 0 12px; }
+  h1 { font-size: 22px; font-weight: 600; }
+  h2 { font-size: 15px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 24px; }
+  .container { max-width: 1100px; margin: 0 auto; }
+  .header {
+    display: flex; align-items: center; gap: 12px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--border);
+  }
+  .dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    display: inline-block; flex-shrink: 0;
+  }
+  .dot.healthy { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot.degraded { background: var(--yellow); }
+  .dot.isolated { background: var(--muted); }
+  .dot.error { background: var(--red); }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 16px; margin-top: 12px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .stat .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  .stat .value { font-size: 18px; font-weight: 600; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td {
+    text-align: left; padding: 8px 10px;
+    border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; }
+  td.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 12px;
+    font-size: 11px; font-weight: 500;
+  }
+  .pill.online { background: rgba(63, 185, 80, 0.15); color: var(--green); }
+  .pill.offline { background: rgba(248, 81, 73, 0.15); color: var(--red); }
+  button, input[type=text] {
+    font: inherit;
+    padding: 8px 12px; border-radius: 4px; border: 1px solid var(--border);
+    background: var(--card); color: var(--fg);
+  }
+  button {
+    cursor: pointer; transition: background 0.1s;
+  }
+  button:hover { background: #1f242c; }
+  button.primary { background: var(--accent); color: #0d1117; border-color: var(--accent); font-weight: 500; }
+  button.primary:hover { background: #4090ee; }
+  input[type=text] { width: 100%; font-family: ui-monospace, monospace; font-size: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .share-link {
+    background: #0a0e14; padding: 8px 12px; border-radius: 4px;
+    font-family: ui-monospace, monospace; font-size: 12px;
+    border: 1px solid var(--border); flex: 1; user-select: all;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .share-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .share-label { font-size: 11px; color: var(--muted); width: 80px; flex-shrink: 0; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--green); color: #0d1117; padding: 10px 18px;
+    border-radius: 4px; font-weight: 500; opacity: 0;
+    transition: opacity 0.2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .empty { color: var(--muted); padding: 16px; text-align: center; font-style: italic; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  pre {
+    background: #0a0e14; padding: 12px; border-radius: 4px;
+    border: 1px solid var(--border); overflow: auto; font-size: 11px;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <span class="dot isolated" id="status-dot"></span>
+    <h1>Mycelium Node</h1>
+    <span class="muted small" id="node-summary">loading ...</span>
+    <button id="refresh-btn" title="Refresh now (auto-refreshes every 5s)" style="margin-left: auto;">Refresh</button>
+  </div>
+
+  <h2>Status</h2>
+  <div class="card">
+    <div class="grid">
+      <div class="stat"><div class="label">Status</div><div class="value" id="stat-status">...</div></div>
+      <div class="stat"><div class="label">Tier</div><div class="value" id="stat-tier">...</div></div>
+      <div class="stat"><div class="label">Peers</div><div class="value" id="stat-peers">0</div></div>
+      <div class="stat"><div class="label">Listen Port</div><div class="value" id="stat-port">...</div></div>
+      <div class="stat"><div class="label">Model</div><div class="value small" id="stat-model">...</div></div>
+      <div class="stat"><div class="label">Classification</div><div class="value" id="stat-class">...</div></div>
+    </div>
+  </div>
+
+  <h2>Peers</h2>
+  <div class="card">
+    <div class="row" style="margin-bottom: 12px;">
+      <input type="text" id="join-link" placeholder="Paste a mycelium://... share link to add a peer">
+      <button class="primary" id="join-btn">Add Peer</button>
+    </div>
+    <table id="peers-table">
+      <thead>
+        <tr>
+          <th>Node ID</th><th>Address</th><th>Model</th>
+          <th>Tier/Class</th><th>Last Seen</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="peers-body"></tbody>
+    </table>
+    <div class="empty" id="peers-empty">No peers yet. Share your address with a friend to get started.</div>
+  </div>
+
+  <h2>Invite a Friend to My Mesh</h2>
+  <div class="card" id="invite-card">
+    <div class="muted small" style="margin-bottom: 12px;">
+      Send one of these links. Your friend opens it in their browser, downloads
+      the installer, runs it, and is auto-paired with this node. No paste, no
+      terminal.
+    </div>
+    <div id="invite-list"></div>
+    <details style="margin-top: 12px;">
+      <summary>Or share a raw peer URL (advanced)</summary>
+      <div class="muted small" style="margin-top: 8px;">
+        For users who already have Mycelium installed. They paste this into
+        their dashboard's "Add Peer" field above.
+      </div>
+      <div id="share-list" style="margin-top: 8px;"></div>
+    </details>
+  </div>
+
+  <h2>Recommended Model</h2>
+  <div class="card">
+    <div id="recommend-summary" class="small"></div>
+    <details>
+      <summary>Show full recommendation JSON</summary>
+      <pre id="recommend-json"></pre>
+    </details>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TICK_MS = 5000;
+let lastState = null;
+
+async function refresh() {
+  try {
+    const r = await fetch('/dashboard/api/state', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const s = await r.json();
+    lastState = s;
+    render(s);
+  } catch (e) {
+    document.getElementById('status-dot').className = 'dot error';
+    document.getElementById('stat-status').textContent = 'unreachable';
+    document.getElementById('node-summary').textContent = String(e);
+  }
+}
+
+function render(s) {
+  const node = s.node || {};
+  const mesh = s.mesh || {};
+  const peers = s.peers || [];
+  const share = s.share || [];
+  const reco = s.recommend || {};
+
+  document.getElementById('status-dot').className = 'dot ' + (mesh.status || 'isolated');
+  document.getElementById('stat-status').textContent = (mesh.status || 'unknown').toUpperCase();
+  document.getElementById('stat-tier').textContent = node.tier || '-';
+  document.getElementById('stat-peers').textContent = (mesh.online_peer_count || 0) + ' / ' + (mesh.peer_count || 0);
+  document.getElementById('stat-port').textContent = mesh.listen_port || '-';
+  document.getElementById('stat-model').textContent = (reco.display_name || node.model && node.model.display_name) || '-';
+  document.getElementById('stat-class').textContent = (node.safety && node.safety.classification) || '-';
+
+  document.getElementById('node-summary').textContent =
+    (node.display_name || node.node_id || 'this node') + ' (' + (node.node_id || '?') + ')';
+
+  // Peers
+  const tbody = document.getElementById('peers-body');
+  const empty = document.getElementById('peers-empty');
+  tbody.innerHTML = '';
+  if (peers.length === 0) {
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    for (const p of peers) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="mono">${esc(p.node_id || '')}</td>
+        <td class="mono">${esc(p.address || '')}</td>
+        <td>${esc(p.model || '')}</td>
+        <td><span class="small muted">${esc(p.classification || '')}</span></td>
+        <td class="small muted">${formatRelative(p.last_seen)}</td>
+        <td><span class="pill ${p.online ? 'online' : 'offline'}">${p.online ? 'online' : 'offline'}</span></td>
+      `;
+      tbody.appendChild(tr);
+    }
+  }
+
+  // Invite + share links
+  const inviteList = document.getElementById('invite-list');
+  const shareList = document.getElementById('share-list');
+  inviteList.innerHTML = '';
+  shareList.innerHTML = '';
+  const port = (mesh.listen_port || 8092);
+  const fromQuery = `?from=${encodeURIComponent(node.node_id || '')}` +
+                    `&label=${encodeURIComponent(node.display_name || node.node_id || 'a friend')}`;
+  for (const c of share) {
+    const label = c.Label || c.label || '';
+    const addr  = c.Address || c.address || '';
+    const uri   = c.URI || c.uri || '';
+    if (!addr) continue;
+    // Welcome URL: choose protocol + host based on label.
+    const isLoopback = label === 'Loopback';
+    const proto = (label === 'Tailscale' || label === 'Hostname') ? 'https' : 'http';
+    const host = addr.split(':')[0];
+    const welcomeURL = `${proto}://${host}:${port}/welcome${fromQuery}&addr=${encodeURIComponent(addr)}`;
+
+    const inviteRow = document.createElement('div');
+    inviteRow.className = 'share-row';
+    inviteRow.innerHTML = `
+      <span class="share-label">${esc(label)}</span>
+      <span class="share-link" title="${esc(welcomeURL)}">${esc(welcomeURL)}</span>
+      <button data-link="${esc(welcomeURL)}">Copy</button>
+    `;
+    if (!isLoopback) inviteList.appendChild(inviteRow);
+
+    const shareRow = document.createElement('div');
+    shareRow.className = 'share-row';
+    shareRow.innerHTML = `
+      <span class="share-label">${esc(label)}</span>
+      <span class="share-link" title="${esc(uri)}">${esc(uri)}</span>
+      <button data-link="${esc(uri)}">Copy</button>
+    `;
+    shareList.appendChild(shareRow);
+  }
+  if (!inviteList.children.length) {
+    inviteList.innerHTML = '<div class="empty">No invitable addresses detected. Check your network interfaces.</div>';
+  }
+
+  // Recommendation
+  document.getElementById('recommend-summary').innerHTML = `
+    <strong>${esc(reco.display_name || '')}</strong><br>
+    <span class="muted">${esc(reco.model || '')} · ${esc(reco.quantization || '')} · ${reco.size_gb || 0} GB · ${reco.context_window || 0} tokens</span><br>
+    ${reco.notes ? `<div class="muted small" style="margin-top:6px">${esc(reco.notes)}</div>` : ''}
+  `;
+  document.getElementById('recommend-json').textContent = JSON.stringify(reco, null, 2);
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+}
+
+function formatRelative(iso) {
+  if (!iso) return '-';
+  const t = new Date(iso).getTime();
+  if (!t) return '-';
+  const dt = Date.now() - t;
+  if (dt < 60_000) return Math.round(dt / 1000) + 's ago';
+  if (dt < 3_600_000) return Math.round(dt / 60_000) + 'm ago';
+  return Math.round(dt / 3_600_000) + 'h ago';
+}
+
+function showToast(msg, ok = true) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.background = ok ? 'var(--green)' : 'var(--red)';
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// Manual refresh button.
+document.getElementById('refresh-btn').addEventListener('click', () => {
+  refresh();
+  showToast('Refreshing...');
+});
+
+document.addEventListener('click', async (e) => {
+  // Copy share link buttons.
+  if (e.target.tagName === 'BUTTON' && e.target.dataset.link) {
+    try {
+      await navigator.clipboard.writeText(e.target.dataset.link);
+      showToast('Copied!');
+    } catch {
+      showToast('Copy failed (browser blocked clipboard access)', false);
+    }
+    return;
+  }
+  // Add peer button.
+  if (e.target.id === 'join-btn') {
+    const link = document.getElementById('join-link').value.trim();
+    if (!link) { showToast('Paste a mycelium:// link first', false); return; }
+    try {
+      const m = link.match(/^mycelium:\/\/([^?]+)/);
+      if (!m) throw new Error('not a mycelium:// link');
+      const r = await fetch('/mesh/peers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: m[1] }),
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      showToast('Peer added! It will appear in the table within 30s.');
+      document.getElementById('join-link').value = '';
+      refresh();
+    } catch (err) {
+      showToast('Add peer failed: ' + err.message, false);
+    }
+  }
+});
+
+refresh();
+setInterval(refresh, TICK_MS);
+</script>
+</body>
+</html>

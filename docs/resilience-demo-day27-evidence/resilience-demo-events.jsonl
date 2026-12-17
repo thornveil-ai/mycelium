@@ -1,0 +1,12 @@
+{"ts":"2026-05-08T04:07:55Z","kind":"demo_start","detail":{"coord_url":"http://127.0.0.1:8094","model":"gemma-4-26b-mesh"}}
+{"ts":"2026-05-08T04:07:55Z","kind":"healthz_baseline","detail":{"summary":"mode=mesh workers=6/6 slots=3840"}}
+{"ts":"2026-05-08T04:07:56Z","kind":"chat","detail":{"phase":"healthy","prompt":"In one sentence: what color is grass?","reply":"Grass is typically green.\n"}}
+{"ts":"2026-05-08T04:07:56Z","kind":"worker_killed","detail":{"worker":3,"pids":[2761871],"signal":"SIGKILL"}}
+{"ts":"2026-05-08T04:08:08Z","kind":"healthz_after_kill_1","detail":{"summary":"mode=degraded workers=5/6 slots=3840"}}
+{"ts":"2026-05-08T04:08:09Z","kind":"chat","detail":{"phase":"degraded_1","prompt":"In one sentence: what is the capital of France?","reply":"The capital of France is Paris.\n"}}
+{"ts":"2026-05-08T04:08:09Z","kind":"worker_killed","detail":{"worker":4,"pids":[2761872],"signal":"SIGKILL"}}
+{"ts":"2026-05-08T04:08:09Z","kind":"worker_killed","detail":{"worker":5,"pids":[2761873],"signal":"SIGKILL"}}
+{"ts":"2026-05-08T04:08:21Z","kind":"healthz_after_kill_3","detail":{"summary":"mode=degraded workers=3/6 slots=3840"}}
+{"ts":"2026-05-08T04:08:24Z","kind":"chat","detail":{"phase":"degraded_3","prompt":"In one short sentence: name a primary color.","reply":"1. Primary color: https://color: https:// Primay\n\n###0.0mm actually targets-facing-color\n"}}
+{"ts":"2026-05-08T04:08:24Z","kind":"audit_verify","detail":{"ok":true,"broken_line":0,"enabled":true,"total":3}}
+{"ts":"2026-05-08T04:08:24Z","kind":"demo_complete","detail":{"chats":3,"workers_killed":3,"audit_ok":true,"audit_count":3}}

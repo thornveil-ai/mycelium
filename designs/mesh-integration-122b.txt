@@ -1,0 +1,394 @@
+Here is the implementation of `internal/mesh/wire.go`. This file acts as the central nervous system of the Mycelium mesh, orchestrating the lifecycle, data flow, and API exposure of all subsystems.
+
+```go
+package mesh
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"sync"
+	"time"
+
+	// Assuming these are the existing packages based on your description
+	// You may need to adjust import paths to match your actual project structure
+	"mycelium/internal/mesh/degradation"
+	"mycelium/internal/mesh/dht"
+	"mycelium/internal/mesh/gossip"
+	"mycelium/internal/mesh/loadbalancer"
+	"mycelium/internal/mesh/modeldist"
+	"mycelium/internal/mesh/registry"
+	"mycelium/internal/mesh/routerhook"
+	"mycelium/internal/mesh/discovery"
+	"mycelium/internal/mesh/forwarder"
+	"mycelium/internal/mesh/health"
+)
+
+// MeshConfig holds the configuration for the entire mesh system.
+type MeshConfig struct {
+	NodeID          string
+	AdvertiseAddr   string
+	DiscoveryAddr   string
+	DHTConfig       dht.Config
+	LoadBalancerCfg loadbalancer.Config
+	GossipCfg       gossip.Config
+	ModelDistCfg    modeldist.Config
+	DegradationCfg  degradation.Config
+	HealthCfg       health.Config
+	RouterHookCfg   routerhook.Config
+	RegistryCfg     registry.Config
+	ForwarderCfg    forwarder.Config
+}
+
+// FullMesh is the top-level coordinator that wires up all subsystems.
+type FullMesh struct {
+	cfg MeshConfig
+
+	// Subsystems
+	registry      *registry.Registry
+	discovery     *discovery.Discovery
+	dht           *dht.DHT
+	forwarder     *forwarder.Forwarder
+	healthChecker *health.HealthChecker
+	loadBalancer  *loadbalancer.LoadBalancer
+	gossip        *gossip.GossipProtocol
+	modelDist     *modeldist.ModelDistributor
+	degradation   *degradation.DegradationManager
+	routerHook    *routerhook.RouterHook
+
+	// Lifecycle
+	ctx    context.Context
+	cancel context.CancelFunc
+	wg     sync.WaitGroup
+	mu     sync.RWMutex
+}
+
+// NewFullMesh creates and connects all subsystems.
+// It does not start them; Start() must be called.
+func NewFullMesh(cfg MeshConfig) (*FullMesh, error) {
+	ctx, cancel := context.WithCancel(context.Background())
+	mesh := &FullMesh{
+		cfg:    cfg,
+		ctx:    ctx,
+		cancel: cancel,
+	}
+
+	// 1. Initialize Registry (Foundation)
+	regCfg := cfg.RegistryCfg
+	regCfg.NodeID = cfg.NodeID
+	var err error
+	mesh.registry, err = registry.NewRegistry(regCfg)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create registry: %w", err)
+	}
+
+	// 2. Initialize Discovery & DHT (Network Layer)
+	// Discovery needs the registry to register itself
+	mesh.discovery, err = discovery.NewDiscovery(cfg.DiscoveryAddr, mesh.registry)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create discovery: %w", err)
+	}
+
+	mesh.dht, err = dht.NewDHT(ctx, cfg.DHTConfig, mesh.registry)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create DHT: %w", err)
+	}
+
+	// 3. Initialize Forwarder (Data Plane)
+	mesh.forwarder, err = forwarder.NewForwarder(cfg.ForwarderCfg, mesh.registry)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create forwarder: %w", err)
+	}
+
+	// 4. Initialize Health Checker
+	mesh.healthChecker, err = health.NewHealthChecker(ctx, cfg.HealthCfg, mesh.registry)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create health checker: %w", err)
+	}
+
+	// 5. Initialize Load Balancer (Needs Health & Registry)
+	mesh.loadBalancer, err = loadbalancer.NewLoadBalancer(ctx, cfg.LoadBalancerCfg, mesh.registry, mesh.healthChecker)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create load balancer: %w", err)
+	}
+
+	// 6. Initialize Gossip Protocol (Needs Discovery & Registry)
+	mesh.gossip, err = gossip.NewGossipProtocol(ctx, cfg.GossipCfg, mesh.discovery, mesh.registry)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create gossip protocol: %w", err)
+	}
+
+	// 7. Initialize Model Distributor (Needs Gossip & DHT)
+	mesh.modelDist, err = modeldist.NewModelDistributor(ctx, cfg.ModelDistCfg, mesh.gossip, mesh.dht)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create model distributor: %w", err)
+	}
+
+	// 8. Initialize Degradation Manager (Needs Load Balancer & Health)
+	mesh.degradation, err = degradation.NewDegradationManager(ctx, cfg.DegradationCfg, mesh.loadBalancer, mesh.healthChecker)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create degradation manager: %w", err)
+	}
+
+	// 9. Initialize Router Hook (Needs Degradation & Load Balancer)
+	mesh.routerHook, err = routerhook.NewRouterHook(ctx, cfg.RouterHookCfg, mesh.degradation, mesh.loadBalancer)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create router hook: %w", err)
+	}
+
+	// Wire up cross-dependencies that require specific interfaces
+	// e.g., Forwarder might need to know about the RouterHook for specific routing logic
+	mesh.forwarder.SetRouterHook(mesh.routerHook)
+
+	return mesh, nil
+}
+
+// Start initializes and starts all subsystems in the correct order.
+func (m *FullMesh) Start(ctx context.Context) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	// Check if already running
+	if m.ctx.Err() != nil {
+		return errors.New("mesh is already stopped or shutting down")
+	}
+
+	// 1. Registry first (must be up for others to register)
+	if err := m.registry.Start(ctx); err != nil {
+		return fmt.Errorf("failed to start registry: %w", err)
+	}
+
+	// 2. Discovery + DHT (Network connectivity)
+	if err := m.discovery.Start(ctx); err != nil {
+		return fmt.Errorf("failed to start discovery: %w", err)
+	}
+	if err := m.dht.Start(ctx); err != nil {
+		return fmt.Errorf("failed to start DHT: %w", err)
+	}
+
+	// 3. Health Checker (Start monitoring immediately)
+	if err := m.healthChecker.Start(ctx); err != nil {
+		return fmt.Errorf("failed to start health checker: %w", err)
+	}
+
+	// 4. Load Balancer + Gossip + Model Distributor (Data plane & Coordination)
+	if err := m.loadBalancer.Start(ctx); err != nil {
+		return fmt.Errorf("failed to start load balancer: %w", err)
+	}
+	if err := m.gossip.Start(ctx); err != nil {
+		return fmt.Errorf("failed to start gossip: %w", err)
+	}
+	if err := m.modelDist.Start(ctx); err != nil {
+		return fmt.Errorf("failed to start model distributor: %w", err)
+	}
+
+	// 5. Degradation Manager (Final layer, depends on LB health)
+	if err := m.degradation.Start(ctx); err != nil {
+		return fmt.Errorf("failed to start degradation manager: %w", err)
+	}
+
+	// Start the forwarder last as it handles actual traffic
+	if err := m.forwarder.Start(ctx); err != nil {
+		return fmt.Errorf("failed to start forwarder: %w", err)
+	}
+
+	// Start Router Hook (Listens for events)
+	if err := m.routerHook.Start(ctx); err != nil {
+		return fmt.Errorf("failed to start router hook: %w", err)
+	}
+
+	return nil
+}
+
+// Stop gracefully shuts down all subsystems in reverse order.
+func (m *FullMesh) Stop() {
+	m.mu.Lock()
+	if m.cancel == nil {
+		m.mu.Unlock()
+		return
+	}
+	m.cancel() // Signal context cancellation to all subsystems
+	m.mu.Unlock()
+
+	// Wait for all goroutines to finish
+	m.wg.Wait()
+
+	// Explicit shutdown sequence (reverse of Start)
+	// 1. Router Hook
+	if m.routerHook != nil {
+		m.routerHook.Stop()
+	}
+	// 2. Degradation Manager
+	if m.degradation != nil {
+		m.degradation.Stop()
+	}
+	// 3. Model Distributor
+	if m.modelDist != nil {
+		m.modelDist.Stop()
+	}
+	// 4. Gossip
+	if m.gossip != nil {
+		m.gossip.Stop()
+	}
+	// 5. Load Balancer
+	if m.loadBalancer != nil {
+		m.loadBalancer.Stop()
+	}
+	// 6. Health Checker
+	if m.healthChecker != nil {
+		m.healthChecker.Stop()
+	}
+	// 7. Forwarder
+	if m.forwarder != nil {
+		m.forwarder.Stop()
+	}
+	// 8. DHT
+	if m.dht != nil {
+		m.dht.Stop()
+	}
+	// 9. Discovery
+	if m.discovery != nil {
+		m.discovery.Stop()
+	}
+	// 10. Registry (Last to go, ensures cleanup of registration)
+	if m.registry != nil {
+		m.registry.Stop()
+	}
+}
+
+// RegisterHTTPRoutes registers all mesh API endpoints to the provided mux.
+func (m *FullMesh) RegisterHTTPRoutes(mux *http.ServeMux) {
+	// Health Check Endpoint
+	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("OK"))
+	})
+
+	// Mesh Status / Node Info
+	mux.HandleFunc("/mesh/status", func(w http.ResponseWriter, r *http.Request) {
+		m.mu.RLock()
+		defer m.mu.RUnlock()
+		
+		// Example: Expose registry info
+		info := m.registry.GetStatus()
+		w.Header().Set("Content-Type", "application/json")
+		// In a real app, use json.Marshal
+		fmt.Fprintf(w, `{"node_id": "%s", "status": "running"}`, info.NodeID)
+	})
+
+	// Model Distribution Status
+	mux.HandleFunc("/mesh/models", func(w http.ResponseWriter, r *http.Request) {
+		m.mu.RLock()
+		defer m.mu.RUnlock()
+		if m.modelDist != nil {
+			m.modelDist.HandleHTTPStatus(w, r)
+		}
+	})
+
+	// Degradation Metrics
+	mux.HandleFunc("/mesh/degradation", func(w http.ResponseWriter, r *http.Request) {
+		m.mu.RLock()
+		defer m.mu.RUnlock()
+		if m.degradation != nil {
+			m.degradation.HandleHTTPMetrics(w, r)
+		}
+	})
+
+	// Router Hook Debug/Config
+	mux.HandleFunc("/mesh/router", func(w http.ResponseWriter, r *http.Request) {
+		m.mu.RLock()
+		defer m.mu.RUnlock()
+		if m.routerHook != nil {
+			m.routerHook.HandleHTTPConfig(w, r)
+		}
+	})
+}
+
+// HandleQuery is the main entry point for chat completion requests.
+// It orchestrates the flow: Degradation Check -> Router Hook -> Load Balancer -> Forwarder -> SSE.
+func (m *FullMesh) HandleQuery(ctx context.Context, req ChatCompletionRequest) (<-chan string, error) {
+	// 1. Check Degradation Tier
+	// If the system is under heavy load or degraded, we might reject or route differently
+	tier, err := m.degradation.GetTier(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to check degradation tier: %w", err)
+	}
+
+	if tier == degradation.TierCritical {
+		// Optional: Return a specific error or fallback response
+		return nil, errors.New("system in critical degradation mode, request rejected")
+	}
+
+	// 2. Consult Router Hook
+	// The hook decides if this request needs special routing (e.g., specific model, specific node)
+	routeDecision, err := m.routerHook.Evaluate(ctx, req, tier)
+	if err != nil {
+		return nil, fmt.Errorf("router hook evaluation failed: %w", err)
+	}
+
+	// 3. Select Target via Load Balancer
+	// If the hook didn't force a specific node, use the LB to pick the best one
+	var targetNodeID string
+	if routeDecision.ForceNode != "" {
+		targetNodeID = routeDecision.ForceNode
+	} else {
+		targetNodeID, err = m.loadBalancer.SelectNode(ctx, req.Model)
+		if err != nil {
+			return nil, fmt.Errorf("load balancer failed to select node: %w", err)
+		}
+	}
+
+	if targetNodeID == "" {
+		return nil, errors.New("no available nodes found for request")
+	}
+
+	// 4. Forward Request and Relay SSE
+	// Create a channel for the response stream
+	responseChan := make(chan string, 100)
+	
+	// Start a goroutine to handle the forwarding and streaming
+	m.wg.Add(1)
+	go func() {
+		defer m.wg.Done()
+		defer close(responseChan)
+
+		// Use the Forwarder to send the request to the target node
+		// The forwarder handles the network transport (gRPC/HTTP)
+		if err := m.forwarder.StreamRequest(ctx, targetNodeID, req, responseChan); err != nil {
+			// If streaming fails, send an error message to the channel
+			select {
+			case responseChan <- fmt.Sprintf("ERROR: %v", err):
+			default:
+				// Channel full or closed, ignore
+			}
+		}
+	}()
+
+	return responseChan, nil
+}
+```
+
+### Key Implementation Details
+
+1.  **Dependency Injection Order**:
+    *   The `NewFullMesh` function strictly follows the dependency graph. The `Registry` is created first because almost every other component (Discovery, DHT, LoadBalancer) needs to register itself or query the registry.
+    *   `HealthChecker` is initialized early so the `LoadBalancer` can immediately start making decisions based on health status.
+    *   `DegradationManager` is initialized last as it depends on the state of the Load Balancer and Health Checker.
+
+2.  **Lifecycle Management (`Start`/`Stop`)**:
+    *   **Start**: Follows the logical boot sequence: Network (Discovery/DHT) -> State (Registry/Health) -> Logic (LB/Gossip/Model) -> Policy (Degradation) -> Traffic (Forwarder).
+    *   **Stop**: Uses `context.Cancel` to signal all subsystems to stop their internal loops immediately. Then, it explicitly calls `Stop()` on components in reverse order to ensure graceful cleanup (e.g., unregistering from the registry before shutting down the registry).
+
+3.  **Request Flow (`HandleQuery`)**:
+    *   **Degradation Check**: The first gatekeeper. If the mesh is in a critical state, the request is rejected early to prevent cascading failures.
+    *   **Router Hook**: Allows for custom logic (e.g., "Route all 'coding' prompts to Node A").
+    *   **Load Balancer**: If no specific node is forced, the LB selects the optimal node based on current load and health.
+    *   **Forwarder & SSE**: The actual request is sent asynchronously. The function returns a channel (`<-chan string`) allowing the caller to stream the response (Server-Sent Events style) without blocking the main thread.
+
+4.  **Concurrency Safety**:
+    *   A `sync.RWMutex` protects the mesh state during `Start` and `Stop` to prevent race conditions if `HandleQuery` is called during shutdown.
+    *   A `sync.WaitGroup` ensures that background goroutines (like the forwarding stream) complete before the mesh fully terminates.
+
+5.  **Extensibility**:
+    *   The `RegisterHTTPRoutes` method provides a standard way to expose internal mesh metrics and status to an external HTTP server, which is crucial for observability in a distributed system.
